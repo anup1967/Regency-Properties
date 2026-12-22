@@ -1,19 +1,22 @@
-# Professional Realtors Hub · Regency Properties
+# Regency Properties website
 
-Static website (plain HTML, no build step).
+Static site: plain HTML, CSS and JavaScript, no build step. Deployed by GitHub Pages from `main`.
 
-- `index.html` – main site
-- `offer.html` – countdown payment page (links to TagMango checkout)
-- `config.js` – **the only file to edit for each offer** (price, deadline, TagMango link, WhatsApp)
-- `assets/` – logo, founder photo, favicon, share image
+| File | Purpose |
+|---|---|
+| `index.html` | Main site: real estate services, about, videos, course, community, FAQ, contact |
+| `pay.html` | Course countdown payment page (links to TagMango checkout) |
+| `offer.html` | Redirect to `pay.html` so old links keep working |
+| `config.js` | **Edit this for offers and contact details**: course name, prices, deadline, TagMango link, WhatsApp, phones, email, address, YouTube, videos |
+| `styles.css` | All styles (royal light theme) |
+| `app.js` | All behaviour: countdown with server time, mobile menu, YouTube click-to-load, scroll animations |
+| `assets/` | Logo (SVG), favicon, founder photo, share image |
 
-## Edit the offer
-Open `config.js` and set `course`, `mrp`, `price`, `offerEnds` (real deadline, IST),
-`checkoutUrl` (TagMango link). Both pages update automatically.
+## Changing the offer
+Open `config.js` and edit `mrp`, `price`, `offerEnds` (ISO date with +05:30) and `checkoutUrl`. Both pages update.
 
-## Deploy on Cloudflare Pages
-1. Push this folder to a GitHub repo.
-2. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick the repo.
-3. Framework preset: **None**. Build command: *(leave empty)*. Build output directory: **/**
-4. Deploy. Every push to `main` redeploys; other branches get preview URLs.
-5. Later: Custom domains → add the client's domain.
+## Countdown
+Counts to the fixed `offerEnds` date and corrects for a wrong device clock using the server's time, so refreshing, switching browsers or changing the clock cannot reset it. Nothing is stored in the browser.
+
+## Adding a video
+Add `["VIDEO_ID", "Title"]` to `videos` in `config.js`.
