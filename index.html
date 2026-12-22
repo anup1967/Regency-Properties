@@ -41,7 +41,7 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
 <header class="site"><div class="wrap">
   <a class="logo" href="#top" aria-label="Regency Properties, home"><img src="assets/logo.png" alt="Regency Properties" width="103" height="50"></a>
   <nav aria-label="Main"><ul>
-    <li><a href="#services">Services</a></li><li><a href="#why">Why Regency</a></li><li><a href="#founder">Founder</a></li><li><a href="#videos">Insights</a></li><li><a href="#academy">Academy</a></li><li><a href="#contact">Contact</a></li>
+    <li><a href="#services">Services</a></li><li><a href="#why">Why Regency</a></li><li><a href="#founder">Founder</a></li><li><a href="#videos">Insights</a></li><li><a href="#academy">Course</a></li><li><a href="#community">Community</a></li><li><a href="#contact">Contact</a></li>
   </ul></nav>
   <a class="btn wa-link" href="#">Arrange a consultation <span class="arr" aria-hidden="true">→</span></a>
 </div></header>
@@ -70,7 +70,7 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
       <p class="lead">For more than fourteen years, Regency Properties has advised families and investors in Ulwe and across Navi Mumbai on buying, selling, renting and investing in property, with candid counsel and transparent transactions at every step.</p>
       <div class="acts">
         <a class="btn wa-link" href="#">Arrange a consultation <span class="arr" aria-hidden="true">→</span></a>
-        <a class="ulink" href="#services">Explore our services <span class="arr" aria-hidden="true">→</span></a>
+        <a class="ulink" href="#academy">Explore the course <span class="arr" aria-hidden="true">→</span></a>
       </div>
     </div>
     <div class="ph frame"><img data-par=".05" src="assets/atish.jpg" alt="Atish A. Sawant, founder of Regency Properties" width="640" height="844" fetchpriority="high"></div>
@@ -162,7 +162,8 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
       <div><span class="label">Units sold</span><b class="num">380+</b></div>
     </div>
     <blockquote class="rv" data-d="220">My mission is to help aspiring and existing property consultants grow professionally, ethically and confidently.</blockquote>
-    <p class="sig rv" data-d="260">Atish Sawant, Founder</p>
+    <p class="rv" data-d="240">My mission is to develop professional property consultants. Professional Realtors Hub was created to bring together people who want to improve their skills, serve clients better and build long-term success with integrity.</p>
+    <p class="sig rv" data-d="260">Atish Sawant, Founder, Professional Realtors Hub</p>
   </div>
 </div></section>
 
@@ -199,14 +200,21 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
 .rows .tag{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-olive);border:1px solid currentColor;padding:6px 8px;white-space:nowrap}
 .offer-line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin:22px 0 26px;font-size:14.5px;color:var(--text-muted)}
 .offer-line b{color:var(--accent-primary);font-weight:600}
-.aud{color:var(--text-muted);margin-top:28px}
+.aud{color:var(--text-muted);margin:18px 0 18px}
+.astats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:34px;border-top:1px solid var(--border-inv)}
+.astats div{padding:18px 14px 0 0}
+.astats b{display:block;font:500 clamp(24px,2.4vw,32px)/1.1 var(--serif);color:var(--accent-primary)}
+.astats span{font-size:13.5px;color:var(--text-muted)}
+.whofor{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.whofor li{border:1px solid var(--border-inv);background:#fff;padding:8px 16px;font-weight:500;font-size:15px}
+@media(max-width:600px){.astats{grid-template-columns:repeat(2,minmax(0,1fr))}.astats div{padding-bottom:14px}}
 @media(max-width:900px){.rows li{grid-template-columns:minmax(0,1fr) auto}.rows .label{grid-column:1/-1}}
 </style>
 <section class="sec" id="academy"><div class="wrap split">
   <div class="side"><div class="sticky">
-    <p class="label orn rv">Professional Realtors Hub · Our academy</p>
-    <h2 class="mask"><span>Learn the profession from a practising consultant.</span></h2>
-    <p class="muted rv" data-d="120">Drawing on fourteen years of daily practice, Atish now trains aspiring property consultants through a self-paced, three-day orientation with two masterclass chapters.</p>
+    <p class="label orn rv">Professional Realtors Hub · Property consultant business training course</p>
+    <h2 class="mask"><span>Learn the business. Master the skills. Build your real estate career.</span></h2>
+    <p class="muted rv" data-d="120">Learn professional property consultancy through practical training designed for beginners, working professionals and aspiring real estate entrepreneurs. A structured, self-paced recorded programme covering the business and practical skills of the profession; day-wise topics and learning outcomes are shared with enrolled learners.</p>
     <p class="offer-line rv" id="pill"><span>Inaugural offer concludes in</span><b class="num" id="pillT">--</b></p>
     <a class="btn rv" data-d="200" href="offer.html">View the programme offer <span class="arr" aria-hidden="true">→</span></a>
   </div></div>
@@ -218,7 +226,16 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
       <li class="rv" data-d="240"><span class="label">Chapter 1</span><div><h3>Sales client calling mastery</h3><p>From the first conversation to a confirmed site visit.</p></div><span class="tag">Masterclass</span></li>
       <li class="rv" data-d="320"><span class="label">Chapter 2</span><div><h3>Rental client calling mastery</h3><p>The discipline of handling rental enquiries with professionalism.</p></div><span class="tag">Masterclass</span></li>
     </ol>
-    <p class="aud rv">Open to homemakers, college students, working professionals, retirees and aspiring property consultants. No prior experience in real estate is required.</p>
+    <div class="astats rv">
+      <div><b class="num">14+ yrs</b><span>of practical experience</span></div>
+      <div><b class="num">3 days</b><span>orientation training</span></div>
+      <div><b class="num">2</b><span>bonus mastery chapters</span></div>
+      <div><b>Self-paced</b><span>recorded learning</span></div>
+    </div>
+    <p class="label rv" style="margin-top:40px">Who is this course for?</p>
+    <ul class="whofor rv"><li>Homemakers</li><li>College students</li><li>Working professionals</li><li>Retired individuals</li><li>Aspiring property consultants</li></ul>
+    <p class="aud rv">No prior experience in real estate is required. Beginners and working professionals are equally welcome.</p>
+    <a class="ulink rv wa-course" href="#">Enquire about the course <span class="arr" aria-hidden="true">→</span></a>
   </div>
 </div></section>
 
@@ -236,25 +253,30 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
 .two .y li::before{content:"+";color:var(--accent-olive);font-weight:600}
 .two .n li::before{content:"–";color:var(--accent-primary);font-weight:600}
 .two h3{font-size:22px}
+.grow{margin-top:40px;padding:30px;background:#fff;border:1px solid var(--border-hairline);border-top:3px solid var(--accent-gold)}
+.grow h3{margin-bottom:10px}
 @media(max-width:760px){.two{grid-template-columns:1fr;gap:26px}}
 </style>
 <section class="sec" id="community"><div class="wrap split">
   <div class="side"><div class="sticky">
-    <p class="label orn rv">Complimentary VIP WhatsApp circle</p>
-    <h2 class="mask"><span>A fellowship built on integrity.</span></h2>
-    <p class="muted rv" data-d="120">For property consultants and anyone interested in ethical real estate. Complimentary during its launch phase, and distinct from the training programme.</p>
+    <p class="label orn rv">Free VIP WhatsApp community</p>
+    <h2 class="mask"><span>The values that guide us.</span></h2>
+    <p class="muted rv" data-d="120">Separate from the course and free during its launch phase. Open to aspiring property consultants, existing real estate professionals and growth-minded people interested in ethical property consulting.</p>
     <a class="btn rv" data-d="200" id="grp2" href="#">Request to join, free of charge <span class="arr" aria-hidden="true">→</span></a>
   </div></div>
   <div class="main">
+    <p class="muted rv" style="margin-top:0">Our belief is simple: lasting success is built through honesty, service, consistency and integrity.</p>
     <ul class="vals rv"><li>Honesty</li><li>Respect</li><li>Professionalism</li><li>Service</li><li>Continuous learning</li><li>Collaboration</li><li>Confidentiality</li><li>Integrity</li></ul>
-    <p class="label rv">Subjects of discussion</p>
+    <p class="label rv">What topics will be discussed?</p>
     <div class="topics rv"><span>Client handling</span><span>Sales calling</span><span>Inventory collection</span><span>Site visits</span><span>Documentation</span><span>Transactions</span><span>Business growth</span><span>Professional development</span></div>
-    <details class="rules rv"><summary>Community conduct</summary>
-      <div class="two">
+    <p class="label rv" style="margin-top:34px">A community where everyone can grow</p>
+    <p class="muted rv">To keep the group useful, respectful and valuable for everyone, we ask members to follow a few simple principles.</p>
+      <div class="two rv" style="margin-top:20px">
         <div><h3>Our expectations</h3><ul class="y"><li>Conduct that is honest, courteous and professional</li><li>Generously sharing knowledge with fellow members</li><li>Thoughtful questions and active participation</li><li>Relevant, property-related contributions</li><li>Respect for the privacy and confidentiality of others</li></ul></div>
         <div><h3>Not permitted</h3><ul class="n"><li>Spam or unrelated promotions</li><li>False promises or misleading information</li><li>Personal attacks or discourteous behaviour</li><li>Gratuitous self-promotion</li><li>Content that breaches privacy or trust</li></ul></div>
       </div>
-    </details>
+    <p class="muted rv" style="font-size:14.5px">By joining, you agree to contribute positively and respect the purpose of the community.</p>
+    <div class="grow rv"><h3>Start your professional growth journey</h3><p class="muted">Join Professional Realtors Hub during the free launch phase and become part of a community built to help real estate professionals learn, improve and grow with integrity.</p><a class="btn" id="grp3" href="#">Join the WhatsApp group, it's free <span class="arr" aria-hidden="true">→</span></a><p class="muted" style="font-size:14px;margin-top:12px">No complicated sign-up. Click the button, join the group and introduce yourself.</p></div>
   </div>
 </div></section>
 
@@ -288,7 +310,7 @@ footer{border-top:1px solid var(--border-inv);padding:26px 0 110px;font-size:13.
 </style>
 <section class="sec" id="contact"><div class="wrap">
   <div class="close">
-    <div><p class="label orn rv">Private consultation</p><h2 class="mask"><span>Let us discuss your next property move.</span></h2>
+    <div><p class="label orn rv">Your next step starts here</p><h2 class="mask"><span>Let us discuss your next property move.</span></h2>
     <p class="muted rv" style="margin-top:16px">Speak with Atish directly about buying, selling, renting or investing. Visits to our Ulwe office are welcome by appointment.</p></div>
     <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn rv wa-link" href="#">Arrange a consultation <span class="arr" aria-hidden="true">→</span></a><a class="btn ghost rv" data-d="80" href="tel:+919820908585">Call 98209 08585</a></div>
   </div>
@@ -321,7 +343,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const wa="https://wa.me/"+(S.whatsappChat||"")+"?text="+encodeURIComponent("Hello Regency Properties, I would like to arrange a consultation about a property requirement.");
 document.querySelectorAll(".wa-link").forEach(a=>a.href=wa);
-$("grp2").href=S.whatsappGroup||"#";
+$("grp2").href=S.whatsappGroup||"#";$("grp3").href=S.whatsappGroup||"#";
+document.querySelectorAll(".wa-course").forEach(a=>a.href="https://wa.me/"+(S.whatsappChat||"")+"?text="+encodeURIComponent("Hello, I would like to enquire about the property consultant training course."));
 
 const videos=[
  ["Tag-L68Uxvw","Residential vs commercial property: which gives better ROI?"],
@@ -335,11 +358,19 @@ $("next").onclick=()=>reel.scrollBy({left:step(),behavior:"smooth"});
 
 const faqs=[
  ["Which areas do you serve?","Our office is in Sector 20, Ulwe, and we advise on property across Ulwe and the wider Navi Mumbai region."],
- ["Can you help me both buy and sell?","Yes. We assist buyers, sellers, owners letting their property and tenants seeking a home, as well as investors comparing options."],
+ ["Can you help me buy, sell or rent?","Yes. We assist buyers, sellers, owners letting their property and tenants seeking a home, as well as investors comparing options."],
  ["How do I arrange a consultation?","Call or WhatsApp 98209 08585 or 93260 69546, or use the consultation button on this page. Office visits are welcome by appointment."],
- ["Do you advise on investment, not only purchase?","Yes. As a property investment strategist, we help you weigh residential against commercial property, government schemes and emerging locations."],
- ["What is Professional Realtors Hub?","Our training academy for aspiring property consultants: a self-paced three-day orientation with two masterclass chapters, taught by Atish Sawant."],
- ["Is the WhatsApp circle part of the training programme?","No. The circle is complimentary during its launch phase and remains distinct from the programme."]
+ ["How do I access the course?","Open the course offer page and pay securely online, or contact us on WhatsApp to enquire about enrolment and access."],
+ ["Is the course recorded?","Yes. It is self-paced recorded learning, so you can learn at your convenience."],
+ ["Who is the course for?","Homemakers, college students, working professionals, retired individuals and aspiring property consultants."],
+ ["What does the training include?","A 3 days orientation training plus two bonus chapters: Sales Client Calling Mastery and Rental Client Calling Mastery."],
+ ["Is the WhatsApp community the same as the course?","No. The community is free during its launch phase and separate from the course."],
+ ["Is the community free to join?","Yes. The community is currently open during the free launch phase."],
+ ["Who can join?","Aspiring property consultants, existing real estate professionals and growth-minded people interested in ethical property consulting are welcome."],
+ ["What topics will be discussed?","Client handling, sales calling, inventory collection, site visits, documentation, transactions, business growth and professional development."],
+ ["Is this only for experienced consultants?","No. The community is designed for both beginners and experienced professionals."],
+ ["How do I join?","Click any WhatsApp join button on the page and follow the instructions in WhatsApp."],
+ ["What are the community expectations?","Members are expected to be respectful, honest, professional, helpful and mindful of privacy."]
 ];
 $("faqs").innerHTML=faqs.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
 
