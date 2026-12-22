@@ -70,3 +70,41 @@ img{display:block;max-width:100%;height:auto}
 .label.orn::before{content:"";width:32px;height:1px;background:var(--accent-gold)}
 /* Light 'featured' bands: parchment with gold rules instead of dark panels */
 .ink{background:var(--bg-surface)!important;color:var(--text-primary)!important;border-top:1px solid var(--border-inv);border-bottom:1px solid var(--border-inv)}
+
+/* ---------- Scroll-driven effects ---------- */
+[data-scrub]{--p:.5;--x:0}
+
+/* Hero copy eases up and softens as you scroll past it */
+.hero-drift{transform:translateY(calc(var(--x) * -70px));opacity:calc(1 - var(--x) * .9)}
+
+/* Hairlines that draw themselves in */
+.js .draw{position:relative}
+.js .draw::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line-c,var(--text-primary));transform:scaleX(0);transform-origin:0 50%;transition:transform 1.3s var(--ease)}
+.js .draw.in::before{transform:scaleX(1)}
+
+/* Moving ribbon of words, scrubbed by scroll */
+.ribbon{overflow:hidden;border-top:1px solid var(--border-inv);border-bottom:1px solid var(--border-inv);padding:clamp(18px,2.4vw,30px) 0;background:var(--bg-canvas)}
+.ribbon .track{display:flex;gap:.6em;white-space:nowrap;width:max-content;font:500 italic clamp(34px,5.4vw,78px)/1 var(--serif);color:var(--text-primary);transform:translateX(calc(-8% - var(--p) * 24%))}
+.ribbon.rev .track{transform:translateX(calc(-32% + var(--p) * 24%))}
+.ribbon .track span:nth-child(even){color:var(--accent-gold);font-style:normal}
+.ribbon .track em{color:var(--accent-primary)}
+
+/* Progress line beside a list, filling as you read */
+.track-line{position:relative}
+.track-line::after{content:"";position:absolute;left:-28px;top:0;bottom:0;width:1px;background:var(--accent-gold);transform-origin:50% 0;transform:scaleY(var(--p));opacity:.9}
+@media(max-width:900px){.track-line::after{left:-14px}}
+
+/* Cards that glide in sideways */
+.js .rv.side-in{transform:translateX(60px)}
+.js .rv.side-in.in{transform:none}
+
+/* Headings that tilt up from below with a gentle scale */
+.js .lift{transform:translateY(40px) scale(.97);opacity:0;transition:transform 1.2s var(--ease),opacity 1.2s var(--ease)}
+.js .lift.in{transform:none;opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-drift,.ribbon .track,.ribbon.rev .track{transform:none!important;opacity:1!important}
+  .track-line::after{transform:none}
+  .js .draw::before{transform:none}
+  .js .lift{transform:none;opacity:1}
+}
