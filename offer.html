@@ -4,18 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Course offer · Professional Realtors Hub</title>
-<meta name="claude:search" content="A countdown offer and payment page for a property consultant training course. It shows what the course includes, an order summary with the regular and offer price, a live countdown to the offer end date and a button that continues to the payment checkout. Checkout-style layout with a red accent.">
+<meta name="claude:search" content="A countdown offer and payment page for a property consultant training course. It shows what the course includes, the founder, an order summary with the regular and offer price, a live countdown to the offer end date and a button that continues to the payment checkout. Checkout-style layout in maroon and green.">
+<meta name="description" content="Enrol in the 3 days orientation training + 2 bonus chapters by Atish A. Sawant. Launch offer for a limited time.">
+<meta property="og:title" content="Course offer · Professional Realtors Hub">
+<meta property="og:image" content="assets/og.jpg">
+<meta name="theme-color" content="#7a2b22">
+<link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121712);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#4a5560,#a9b6bd);--red:#7a2b22;--slate:light-dark(#3f7d2a,#8fc76e);--pan:light-dark(#eef3ea,#18211a);--line:light-dark(#d9e0d4,#2c382c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121712);--ink:light-dark(#121212,#eef2ec);--mut:light-dark(#4b5548,#adb8a8);--red:#7a2b22;--red2:light-dark(#7a2b22,#d0705f);--slate:light-dark(#3f7d2a,#8fc76e);--pan:light-dark(#eef3ea,#18211a);--line:light-dark(#d9e0d4,#2c382c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--pan);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .5em}
 a{color:inherit}.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px 22px;border-radius:8px;font-weight:700;font-size:18px;text-decoration:none;background:var(--red);color:#fff;border:0}
-.btn:focus-visible{outline:3px solid var(--slate);outline-offset:3px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:14px 22px;border-radius:8px;font-weight:700;font-size:18px;text-decoration:none;background:var(--red);color:#fff;border:0;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--slate);outline-offset:3px}
+.box{background:var(--bg);border-radius:12px;padding:8px 24px;margin:22px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -25,64 +33,67 @@ a{color:inherit}.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
 .bar{background:var(--red);color:#fff;text-align:center;padding:10px 16px;font-weight:600;font-size:15px}
 .bar b{font-variant-numeric:tabular-nums}
 nav{background:var(--bg);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
-.lg{height:52px;width:auto;background:#fff;border-radius:4px;padding:2px}.tab{background:var(--red);color:#fff;font:700 15px "Source Serif 4",serif;padding:6px 9px;border-radius:3px}
+nav .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.lg{height:48px;width:auto;background:#fff;border-radius:4px;padding:2px;display:block}
 nav .back{margin-left:auto;color:var(--mut);font-size:15px;white-space:nowrap}
-@media(max-width:520px){.logo .nm{display:none}}
 </style>
 <div class="bar" id="bar">Launch offer ends in <b id="barTime">--</b></div>
 <nav><div class="wrap">
-  <a class="logo" href="index.html"><img class="lg" src="assets/logo.png" alt="Regency Properties logo" width="120" height="58"></a>
+  <a href="index.html"><img class="lg" src="assets/logo.png" alt="Regency Properties" width="99" height="48"></a>
   <a class="back" href="index.html">← Back to site</a>
 </div></nav>
 
 <style>
-main .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;padding-top:40px;padding-bottom:60px;align-items:start}
+main .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;padding-top:40px;padding-bottom:40px;align-items:start}
 .info h1{font-size:clamp(30px,4.2vw,44px)}
-.kick{color:var(--red);font-weight:600;margin:0 0 10px}
-.info .lead{color:var(--mut);font-size:17.5px}
-.inc{background:var(--bg);border-radius:10px;padding:8px 24px;margin:24px 0}
+.kick{color:var(--red2);font-weight:600;margin:0 0 10px}
+.lead{color:var(--mut);font-size:17.5px}
 .inc li{list-style:none;display:grid;grid-template-columns:30px minmax(0,1fr);padding:14px 0;border-bottom:1px solid var(--line)}
 .inc li:last-child{border:0}.inc ul{margin:0;padding:0}
 .inc li::before{content:"✓";color:var(--slate);font-weight:700;font-size:18px}
 .inc small{display:block;color:var(--mut)}
-.trust{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--mut);font-size:14.5px}
-.trust span::before{content:"•";color:var(--red);margin-right:8px}
+.who{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:18px 24px}
+.who img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;background:#1e3550}
+.who p{margin:0;color:var(--mut);font-size:15px}.who b{color:var(--ink);font-size:16.5px}
 @media(max-width:880px){main .wrap{grid-template-columns:1fr}.card{order:-1}}
 </style>
 <main><div class="wrap">
   <div class="info">
     <p class="kick">Property consultant business training course</p>
-    <h1>3 days orientation training + 2 bonus mastery chapters</h1>
-    <p class="lead">Learn professional property consultancy from Atish A. Sawant, with 14+ years of practical real estate experience. Self-paced and recorded, so you learn at your convenience.</p>
-    <div class="inc"><ul>
+    <h1 id="title">3 days orientation training + 2 bonus mastery chapters</h1>
+    <p class="lead">Learn professional property consultancy from a consultant with 14+ years of real estate experience. Self-paced and recorded, so you learn at your convenience.</p>
+    <div class="box inc"><ul>
       <li><span>Day 1 orientation session<small>Recorded, self-paced</small></span></li>
       <li><span>Day 2 orientation session<small>Recorded, self-paced</small></span></li>
       <li><span>Day 3 orientation session<small>Recorded, self-paced</small></span></li>
       <li><span>Bonus: Sales client calling mastery<small>From first call to site visit conversion</small></span></li>
       <li><span>Bonus: Rental client calling mastery<small>Professional rental lead handling</small></span></li>
     </ul></div>
-    <div class="trust"><span>Secure payment on our learning platform</span><span>Instant access after payment</span><span>For beginners and professionals</span></div>
+    <div class="box who">
+      <img src="assets/atish.jpg" alt="Atish A. Sawant" width="84" height="84">
+      <p><b>Your trainer: Atish A. Sawant</b><br>14+ years in real estate, 8 years in sales and marketing at Eureka Forbes, founder of Regency Properties (est. 2012), Ulwe, Navi Mumbai.</p>
+    </div>
   </div>
 
   <style>
-  .card{background:var(--bg);border-radius:12px;padding:26px;box-shadow:0 10px 30px rgba(30,40,20,.10);position:sticky;top:20px}
-  .card h2{font-size:22px;margin-bottom:16px}
+  .card{background:var(--bg);border-radius:14px;padding:26px;box-shadow:0 12px 34px rgba(30,40,20,.10);position:sticky;top:20px}
+  .card h2{font-size:22px;margin-bottom:12px}
   .row{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px dashed var(--line)}
   .row s{color:var(--mut);margin-right:8px}
   .tot{font-weight:700;font-size:19px;border-bottom:0}
-  .save{display:inline-block;background:var(--pan);color:var(--slate);font-weight:600;font-size:14px;padding:4px 10px;border-radius:20px;margin:2px 0 10px}
-  .cd{text-align:center;margin:18px 0 20px}
+  .save{display:inline-block;background:var(--pan);color:var(--slate);font-weight:700;font-size:14px;padding:4px 10px;border-radius:20px;margin:6px 0 4px}
+  .cd{text-align:center;margin:16px 0 20px}
   .cd p{margin:0 0 10px;font-weight:600}
   .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   .clock div{background:var(--pan);border-radius:8px;padding:10px 4px}
-  .clock b{display:block;font:700 clamp(26px,4vw,34px)/1.1 "Source Serif 4",serif;color:var(--red);font-variant-numeric:tabular-nums}
+  .clock b{display:block;font:700 clamp(26px,4vw,34px)/1.1 "Source Serif 4",serif;color:var(--red2);font-variant-numeric:tabular-nums}
   .clock span{font-size:13px;color:var(--mut)}
   .ends{font-size:13.5px;color:var(--mut);text-align:center;margin:12px 0 0}
   .pay{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--mut);font-weight:600}
+  .safe{display:flex;gap:8px;justify-content:center;align-items:center;font-size:13.5px;color:var(--mut);margin-top:10px}
   .over .clock,.over .save{display:none}
-  .note{font-size:13px;color:var(--mut);margin:14px 0 0;border-top:1px solid var(--line);padding-top:10px}
+  .help{font-size:14px;color:var(--mut);text-align:center;margin:16px 0 0;border-top:1px solid var(--line);padding-top:14px}
+  .help a{color:var(--red2);font-weight:600}
   </style>
   <aside class="card" id="card">
     <h2>Order summary</h2>
@@ -98,44 +109,73 @@ main .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap
       <p class="ends" id="ends"></p>
     </div>
     <a class="btn" id="payBtn" href="#">Proceed to pay</a>
+    <div class="safe">🔒 Secure checkout on our learning platform</div>
     <div class="pay"><span>UPI</span><span>GPay</span><span>Paytm</span><span>Visa</span><span>Mastercard</span><span>RuPay</span></div>
-    <p class="note">Sample prices and dates. Set the real price, offer end date and TagMango checkout link in the CONFIG block of this page.</p>
+    <p class="help">Questions before you pay? <a id="waLink" href="#">WhatsApp us</a> or call 98209 08585</p>
   </aside>
 </div></main>
 
 <style>
-footer{text-align:center;color:var(--mut);font-size:14px;padding:0 20px 30px}
+.after{padding:10px 0 50px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s;margin-top:18px}
+.steps div{background:var(--bg);border-radius:10px;padding:22px}
+.steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font:700 17px "Source Serif 4",serif;margin-bottom:10px}
+.steps h3{font-size:18px}.steps p{margin:0;color:var(--mut);font-size:15px}
+.faq{max-width:760px;margin-top:40px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:16px 34px 16px 0;font-weight:600;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:22px;color:var(--red2)}
+details[open] summary::after{content:"−"}
+details p{margin:0 0 16px;color:var(--mut)}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
 </style>
-<footer>© 2026 Regency Properties · Professional Realtors Hub · Questions? <a href="https://chat.whatsapp.com/GabgJUj1xPT3qFjJ7PFgKe">Ask in our WhatsApp community</a></footer>
+<section class="after"><div class="wrap">
+  <h2>What happens after you pay</h2>
+  <div class="steps">
+    <div><h3>Payment confirmed</h3><p>You get a confirmation from our learning platform right away.</p></div>
+    <div><h3>Get access</h3><p>Log in and find the 3 orientation sessions and both bonus chapters.</p></div>
+    <div><h3>Learn at your pace</h3><p>Watch anytime, on phone or laptop, and rewatch as often as you need.</p></div>
+  </div>
+  <div class="faq">
+    <h2>Before you enrol</h2>
+    <details><summary>Do I need real estate experience?</summary><p>No. The course is designed for beginners as well as working professionals.</p></details>
+    <details><summary>Is it live or recorded?</summary><p>Recorded and self-paced, so you can learn at your convenience.</p></details>
+    <details><summary>Which payment methods work?</summary><p>UPI, GPay, Paytm and cards, through our secure learning platform.</p></details>
+    <details><summary>Is the WhatsApp community included?</summary><p>The community is free and separate from the course. Anyone can join it during the launch phase.</p></details>
+  </div>
+</div></section>
+
+<style>
+footer{text-align:center;color:var(--mut);font-size:14px;padding:0 20px 30px}
+.wa{position:fixed;right:18px;bottom:18px;z-index:30;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.wa svg{width:32px;height:32px}
+</style>
+<footer>© 2026 Regency Properties · Professional Realtors Hub · Shop No. 01, Ravechi Jyot, Sector 20, Ulwe, Navi Mumbai</footer>
+<a class="wa" id="wa" href="#" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.1 19.7L3 29l6.5-1.8A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.8 1 1-3.7-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.6s.3-1.4.2-1.6-.3-.2-.6-.4z"/></svg></a>
 
 <script>
 {
-/* ===== CONFIG: edit these for each offer ===== */
-const CONFIG={
-  course:"3 Days Orientation + 2 Bonus Chapters",
-  mrp:4999,                       // regular price (₹)
-  price:1999,                     // offer price (₹)
-  offerEnds:"2026-12-31T23:59:00+05:30", // REAL end date and time of the offer (IST)
-  checkoutUrl:"https://tagmango.com" // paste the TagMango checkout link here
-};
-/* ============================================ */
+const S=window.SITE||{};
 const $=id=>document.getElementById(id);
-const inr=n=>"₹"+n.toLocaleString("en-IN");
-const end=new Date(CONFIG.offerEnds).getTime();
-$("cName").textContent=CONFIG.course;
-$("payBtn").href=CONFIG.checkoutUrl;
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+const end=new Date(S.offerEnds).getTime();
+const wa="https://wa.me/"+(S.whatsappChat||"")+"?text="+encodeURIComponent("Hi, I have a question about the property consultant course before I enrol.");
+$("wa").href=wa;$("waLink").href=wa;
+$("cName").textContent=S.course||"Course";
+$("payBtn").href=S.checkoutUrl||"#";
 $("ends").textContent="Offer valid until "+new Date(end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})+" IST";
 const pad=n=>String(n).padStart(2,"0");
 function setPrice(live){
-  const p=live?CONFIG.price:CONFIG.mrp;
-  $("mrp").textContent=live?inr(CONFIG.mrp):"";
+  const p=live?S.price:S.mrp;
+  $("mrp").textContent=live?inr(S.mrp):"";
   $("price").textContent=inr(p);$("total").textContent=inr(p);
-  $("save").textContent=live?"You save "+inr(CONFIG.mrp-CONFIG.price):"";
+  $("save").textContent=live?"You save "+inr(S.mrp-S.price):"";
   $("payBtn").textContent="Proceed to pay "+inr(p);
 }
 function tick(){
   const left=end-Date.now();
-  if(left<=0){
+  if(!(left>0)){
     $("card").classList.add("over");$("cdTitle").textContent="The launch offer has ended";
     $("bar").textContent="The launch offer has ended. Regular price applies.";
     setPrice(false);clearInterval(timer);return;

@@ -4,11 +4,12 @@ Static website (plain HTML, no build step).
 
 - `index.html` – main site
 - `offer.html` – countdown payment page (links to TagMango checkout)
-- `assets/logo.png` – logo (replace with the original file from the client)
+- `config.js` – **the only file to edit for each offer** (price, deadline, TagMango link, WhatsApp)
+- `assets/` – logo, founder photo, favicon, share image
 
 ## Edit the offer
-Open `offer.html`, find the `CONFIG` block near the bottom, and set:
-`course`, `mrp`, `price`, `offerEnds` (real deadline, IST) and `checkoutUrl` (TagMango link).
+Open `config.js` and set `course`, `mrp`, `price`, `offerEnds` (real deadline, IST),
+`checkoutUrl` (TagMango link). Both pages update automatically.
 
 ## Deploy on Cloudflare Pages
 1. Push this folder to a GitHub repo.
