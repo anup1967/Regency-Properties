@@ -3,7 +3,7 @@
    Both pages (index.html and offer.html) read from here.
    ===================================================== */
 window.SITE = {
-  course: "3 Days Orientation + 2 Bonus Chapters",
+  course: "Three-Day Orientation with Two Masterclass Chapters",
   mrp: 4999,                              // regular price in ₹ (sample)
   price: 1999,                            // offer price in ₹ (sample)
   offerEnds: "2026-12-31T23:59:00+05:30", // REAL offer deadline, IST (sample)
