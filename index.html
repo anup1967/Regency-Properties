@@ -30,7 +30,7 @@
 header.site{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .5s var(--ease),border-color .5s var(--ease);border-bottom:1px solid transparent}
 header.site.solid{background:rgba(251,248,241,.95);backdrop-filter:saturate(1.2) blur(10px);border-color:var(--border-hairline)}
 header .wrap{display:flex;align-items:center;gap:28px;min-height:78px}
-.logo img{height:50px;width:auto;mix-blend-mode:multiply}
+.logo .brand,header .brand{height:54px;width:auto;display:block}
 header nav{margin-left:auto}
 header ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
 header ul a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--text-muted);padding-bottom:4px;background:linear-gradient(var(--text-primary),var(--text-primary)) left bottom/0% 1px no-repeat;transition:background-size .5s var(--ease),color .3s}
@@ -40,7 +40,7 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
 @media(max-width:760px){header .btn{display:none}}
 </style>
 <header class="site"><div class="wrap">
-  <a class="logo" href="#top" aria-label="Regency Properties, home"><img src="assets/logo.png" alt="Regency Properties" width="103" height="50"></a>
+  <a class="logo" href="#top" aria-label="Regency Properties, home"><svg class="brand" xmlns="http://www.w3.org/2000/svg" viewBox="-3 -6 236 76" role="img" aria-label="Regency Properties"><path d="M1 19 L21 3 L41 19" fill="none" stroke="#4E8B2F" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square"/><rect x="6" y="20.0" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="24.4" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="28.8" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="33.2" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="37.6" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="42.0" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="46.4" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="50.8" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="55.2" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="59.6" width="22" height="2.6" fill="#7FB24A"/><rect x="30" y="33.2" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="37.6" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="42.0" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="46.4" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="50.8" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="55.2" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="59.6" width="10" height="2.6" fill="#7FB24A"/><rect x="4" y="64" width="38" height="2" fill="#4E8B2F"/><text x="52" y="31" font-family="'Cormorant Garamond',Georgia,serif" font-weight="600" font-size="29" fill="#6E1F2A" letter-spacing=".2">Regency</text><text x="52" y="62" font-family="'Cormorant Garamond',Georgia,serif" font-weight="600" font-size="29" fill="#6E1F2A" letter-spacing=".2">Properties</text></svg></a>
   <nav aria-label="Main"><ul>
     <li><a href="#services">Services</a></li><li><a href="#why">Why Regency</a></li><li><a href="#founder">Founder</a></li><li><a href="#videos">Insights</a></li><li><a href="#academy">Course</a></li><li><a href="#community">Community</a></li><li><a href="#contact">Contact</a></li>
   </ul></nav>
