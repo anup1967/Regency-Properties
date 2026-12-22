@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 <script src="config.js"></script>
+<script src="assets/clock.js"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"RealEstateAgent","name":"Regency Properties","slogan":"A Property Investment Strategist","foundingDate":"2012","founder":{"@type":"Person","name":"Atish A. Sawant"},"telephone":["+91 98209 08585","+91 93260 69546"],"email":"regencypropertiesulwe@gmail.com","url":"https://regencyproperties.in","address":{"@type":"PostalAddress","streetAddress":"Shop No. 01, Ravechi Jyot, Plot No. 6, Sector 20","addressLocality":"Ulwe, Navi Mumbai","postalCode":"410206","addressRegion":"Maharashtra","addressCountry":"IN"},"areaServed":"Navi Mumbai"}
 </script>
@@ -134,36 +135,36 @@ header .btn{min-height:44px;padding:10px 20px;font-size:14px}
 </div></section>
 
 <style>
-#founder .split{align-items:center}
-#founder .pic{grid-column:1/6;aspect-ratio:4/5;background:#1f3550}
-#founder .pic img{object-position:50% 10%}
+#founder .split{align-items:start}
+#founder .side{grid-column:1/6}
 #founder .bio{grid-column:7/13}
-#founder blockquote{margin:0 0 34px;font:500 italic clamp(28px,3.2vw,44px)/1.18 var(--serif);letter-spacing:-.01em;color:var(--accent-primary)}
+#founder blockquote{margin:0;font:500 italic clamp(28px,3.2vw,44px)/1.18 var(--serif);letter-spacing:-.01em;color:var(--accent-primary)}
 #founder blockquote::before{content:"“";display:block;font-size:2.2em;line-height:.6;color:var(--accent-gold);font-style:normal}
 #founder p{color:var(--text-muted)}
 #founder p b{color:var(--text-primary);font-weight:600}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--border-hairline);margin:34px 0 26px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--border-hairline);margin:30px 0 26px}
 .facts div{padding:18px 0;border-bottom:1px solid var(--border-hairline)}
 .facts div:nth-child(odd){padding-right:20px;border-right:1px solid var(--border-hairline)}.facts div:nth-child(even){padding-left:20px}
 .facts b{display:block;font:500 26px/1.1 var(--serif);margin-top:6px}
 .sig{font:500 italic 22px var(--serif);color:var(--text-primary)!important}
-@media(max-width:900px){#founder .pic,#founder .bio{grid-column:1/-1}#founder .pic{max-width:420px;margin-bottom:40px}}
+@media(max-width:900px){#founder .side,#founder .bio{grid-column:1/-1}#founder .side{margin-bottom:36px}}
 </style>
 <section class="sec" id="founder"><div class="wrap split">
-  <div class="pic frame"><img data-par=".06" src="assets/atish.jpg" alt="Atish A. Sawant" width="640" height="844" loading="lazy"></div>
-  <div class="bio">
+  <div class="side"><div class="sticky">
     <p class="label orn rv">The founder</p>
     <h2 class="mask"><span>Atish A. Sawant</span></h2>
-    <p class="rv" data-d="100">A professional property consultant with more than fourteen years of hands-on real estate practice, preceded by eight years in corporate sales and marketing at Eureka Forbes. Atish founded <b>Regency Properties</b> in Ulwe in 2012, and the firm has since sold more than 380 property units across Navi Mumbai.</p>
-    <div class="facts rv" data-d="160">
+    <blockquote class="rv" data-d="120">My mission is to help aspiring and existing property consultants grow professionally, ethically and confidently.</blockquote>
+  </div></div>
+  <div class="bio">
+    <p class="rv">A professional property consultant with more than fourteen years of hands-on real estate practice, preceded by eight years in corporate sales and marketing at Eureka Forbes. Atish founded <b>Regency Properties</b> in Ulwe in 2012, and the firm has since sold more than 380 property units across Navi Mumbai.</p>
+    <div class="facts rv" data-d="80">
       <div><span class="label">Real estate</span><b class="num">14+ years</b></div>
       <div><span class="label">Eureka Forbes</span><b class="num">8 years</b></div>
       <div><span class="label">Regency Properties</span><b class="num">Est. 2012</b></div>
       <div><span class="label">Units sold</span><b class="num">380+</b></div>
     </div>
-    <blockquote class="rv" data-d="220">My mission is to help aspiring and existing property consultants grow professionally, ethically and confidently.</blockquote>
-    <p class="rv" data-d="240">My mission is to develop professional property consultants. Professional Realtors Hub was created to bring together people who want to improve their skills, serve clients better and build long-term success with integrity.</p>
-    <p class="sig rv" data-d="260">Atish Sawant, Founder, Professional Realtors Hub</p>
+    <p class="rv" data-d="140">My mission is to develop professional property consultants. Professional Realtors Hub was created to bring together people who want to improve their skills, serve clients better and build long-term success with integrity.</p>
+    <p class="sig rv" data-d="180">Atish Sawant, Founder, Regency Properties and Professional Realtors Hub</p>
   </div>
 </div></section>
 
@@ -376,7 +377,7 @@ $("faqs").innerHTML=faqs.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>$
 
 const end=new Date(S.offerEnds).getTime(),pad=n=>String(n).padStart(2,"0");
 function tick(){
-  const left=end-Date.now();
+  const left=end-serverNow();
   if(!(left>0)){$("pill").style.display="none";clearInterval(t);return}
   const s=Math.floor(left/1000),d=Math.floor(s/86400);
   $("pillT").textContent=(d?d+"d ":"")+pad(Math.floor(s%86400/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);

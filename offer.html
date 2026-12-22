@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 <script src="config.js"></script>
+<script src="assets/clock.js"></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"><i></i></div>
@@ -177,7 +178,7 @@ function setPrice(live){
   $("payBtn").innerHTML="Proceed to pay "+inr(p)+' <span class="arr" aria-hidden="true">→</span>';
 }
 function tick(){
-  const left=end-Date.now();
+  const left=end-serverNow();
   if(!(left>0)){
     $("card").classList.add("over");$("cdTitle").textContent="The inaugural offer has concluded. The standard fee applies.";
     $("bar").textContent="The inaugural offer has concluded. The standard fee applies.";
