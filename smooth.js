@@ -2,7 +2,7 @@
    Touch screens keep their native scrolling. Off for reduced motion, or if the libraries did not load. */
 (function () {
   if (!window.Lenis || !window.gsap || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var lenis = new Lenis({ autoRaf: false, lerp: 0.085, wheelMultiplier: 0.9, anchors: true });  // anchor offset comes from the CSS scroll-padding-top
+  var lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.95, smoothWheel: true, anchors: true });  // anchor offset comes from the CSS scroll-padding-top
   document.documentElement.classList.add("smooth");
   if (window.ScrollTrigger) lenis.on("scroll", ScrollTrigger.update);
   gsap.ticker.add(function (t) { lenis.raf(t * 1000); });

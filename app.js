@@ -224,8 +224,15 @@
   /* the 3D map comes forward while the hero is on screen */
   var heroEl = $(".hero");
   if (heroEl) {
-    var heroOn = function () { document.documentElement.classList.toggle("hero-on", heroEl.getBoundingClientRect().bottom > innerHeight * .35); };
-    addEventListener("scroll", heroOn, { passive: true }); heroOn();
+    var heroH = 0, heroQ = false, wasOn = null;
+    var measureHero = function () { heroH = heroEl.offsetTop + heroEl.offsetHeight; };
+    var heroOn = function () {
+      heroQ = false;
+      var on = heroH - scrollY > innerHeight * .35;
+      if (on !== wasOn) { document.documentElement.classList.toggle("hero-on", on); wasOn = on; }
+    };
+    measureHero(); addEventListener("resize", measureHero); addEventListener("load", measureHero);
+    addEventListener("scroll", function () { if (!heroQ) { heroQ = true; requestAnimationFrame(heroOn); } }, { passive: true }); heroOn();
   }
 
   /* ---------- 6b. WhatsApp nudge: appears once per visit after reading half the page ---------- */

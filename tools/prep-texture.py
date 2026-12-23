@@ -450,6 +450,10 @@ lroads += oroads
 d["lroads"] = lroads
 d["outer"] = {"min": [round(minx - P, 2), round(minz - P, 2)], "size": [round(TW / S + 2 * P, 2), round(TH / S + 2 * P, 2)]}
 
+# distance from the shore across the water (0 = shoreline, 255 = 40 units out), for surf and foam in the water shader
+sd_ = np.clip(dland / 40.0, 0, 1) * (~landm)
+cv2.imwrite("assets/sea-dist.png", cv2.resize((sd_ * 255).astype(np.uint8), (1536, int(1536 * TH / TW)), interpolation=cv2.INTER_AREA))
+
 d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}
 # buildings go to a compact binary file: int16 x*4, z*4, w*10, d*10, h*10, rot*1000
 arr = np.array([[x * 4, z * 4, w * 10, dd * 10, h * 10, r * 1000] for x, z, w, dd, h, r in bl])
