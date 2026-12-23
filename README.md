@@ -20,3 +20,6 @@ Counts to the fixed `offerEnds` date and corrects for a wrong device clock using
 
 ## Adding a video
 Add `["VIDEO_ID", "Title"]` to `videos` in `config.js`.
+
+## Background map
+`assets/ulwe-map.svg` is generated from OpenStreetMap data (`tools/osm-export.geojson`, © OpenStreetMap contributors, ODbL) by `python3 tools/build-map.py` (needs shapely and networkx).
