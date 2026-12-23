@@ -42,11 +42,63 @@
 </script>
 
 <script>document.documentElement.classList.add("js")</script>
+<style>
+/* preloader: inline so it shows on the very first paint */
+#preloader{display:none}
+.js #preloader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#F8F5EE;transition:opacity .7s ease,visibility .7s}
+.js.pl-lock,.js.pl-lock body{overflow:hidden}
+#preloader.gone{opacity:0;visibility:hidden}
+.pl-in{display:flex;flex-direction:column;align-items:center;gap:18px;transform:translateY(-4vh)}
+.pl-mark{width:96px;height:auto;overflow:visible}
+.pl-roof{stroke-dasharray:130;stroke-dashoffset:130;animation:plRoof .9s .1s cubic-bezier(.6,0,.2,1) forwards}
+.pl-bar-s{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:plBar .5s cubic-bezier(.3,.7,.2,1) forwards}
+.pl-word{font:600 26px/1 "Playfair Display",Georgia,serif;color:#7A2A22;letter-spacing:.01em;opacity:0;animation:plFade .8s .9s forwards}
+.pl-sub{font:700 10.5px/1 "Manrope",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#664A18;opacity:0;animation:plFade .8s 1.1s forwards}
+.pl-track{width:180px;height:2px;background:rgba(30,25,24,.1);overflow:hidden;border-radius:2px}
+.pl-track i{display:block;height:100%;width:100%;background:#A88440;transform-origin:left;transform:scaleX(0);animation:plLoad 3.2s cubic-bezier(.15,.7,.25,1) forwards}
+#preloader.done .pl-track i{animation:none;transform:scaleX(1);transition:transform .35s ease}
+@keyframes plRoof{to{stroke-dashoffset:0}}
+@keyframes plBar{to{transform:scaleX(1)}}
+@keyframes plFade{to{opacity:1}}
+@keyframes plLoad{to{transform:scaleX(.88)}}
+@media (prefers-reduced-motion:reduce){.pl-roof,.pl-bar-s,.pl-word,.pl-sub{animation:none;stroke-dashoffset:0;transform:none;opacity:1}}
+</style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"RealEstateAgent","name":"Regency Properties","slogan":"A Property Investment Strategist","foundingDate":"2012","founder":{"@type":"Person","name":"Atish A. Sawant"},"telephone":["+91 98209 08585","+91 93260 69546"],"email":"regencypropertiesulwe@gmail.com","url":"https://regencyproperties.in","address":{"@type":"PostalAddress","streetAddress":"Shop No. 01, Ravechi Jyot, Plot No. 6, Sector 20","addressLocality":"Ulwe, Navi Mumbai","postalCode":"410206","addressRegion":"Maharashtra","addressCountry":"IN"},"areaServed":"Navi Mumbai"}
 </script>
 </head>
 <body>
+<div id="preloader" aria-hidden="true">
+  <div class="pl-in">
+    <svg class="pl-mark" viewBox="6 0 112 148" aria-hidden="true"><path class="pl-roof" d="M10 33 L62 5 L114 33" fill="none" stroke="#5E9E35" stroke-width="8"/><path class="pl-bar-s" style="animation-delay:0.25s" d="M24 43.2 L64 38.0 L64 42.4 L24 47.6Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.32s" d="M24 52.8 L64 47.6 L64 52.0 L24 57.2Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.39s" d="M24 62.4 L64 57.2 L64 61.6 L24 66.8Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.46s" d="M24 72.0 L64 66.8 L64 71.2 L24 76.4Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.53s" d="M24 81.6 L64 76.4 L64 80.8 L24 86.0Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.60s" d="M24 91.2 L64 86.0 L64 90.4 L24 95.6Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.67s" d="M24 100.8 L64 95.6 L64 100.0 L24 105.2Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.74s" d="M24 110.4 L64 105.2 L64 109.6 L24 114.8Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.81s" d="M24 120.0 L64 114.8 L64 119.2 L24 124.4Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.88s" d="M24 129.6 L64 124.4 L64 128.8 L24 134.0Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.95s" d="M24 139.2 L64 134.0 L64 138.4 L24 143.6Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.55s" d="M68 100.0 L108 96.0 L108 100.4 L68 104.4Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.62s" d="M68 109.6 L108 105.6 L108 110.0 L68 114.0Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.69s" d="M68 119.2 L108 115.2 L108 119.6 L68 123.6Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.76s" d="M68 128.8 L108 124.8 L108 129.2 L68 133.2Z" fill="#5E9E35"/><path class="pl-bar-s" style="animation-delay:0.83s" d="M68 138.4 L108 134.4 L108 138.8 L68 142.8Z" fill="#5E9E35"/></svg>
+    <div class="pl-word">Regency Properties</div>
+    <div class="pl-track"><i></i></div>
+    <div class="pl-sub">A Property Investment Strategist</div>
+  </div>
+</div>
+<script>
+/* hide the preloader when the site is ready: desktop waits for the 3D map's first frame, phones for the page and its pictures */
+(function () {
+  var el = document.getElementById("preloader"), root = document.documentElement, t0 = Date.now(), shown = true;
+  root.classList.add("pl-lock");
+  function hide() {
+    if (!shown) return; shown = false;
+    var wait = Math.max(0, 750 - (Date.now() - t0));       // never just a flicker
+    setTimeout(function () { el.classList.add("done"); setTimeout(function () { el.classList.add("gone"); root.classList.remove("pl-lock"); setTimeout(function () { el.remove(); }, 800); }, 320); }, wait);
+  }
+  if (root.classList.contains("lite")) {
+    if (document.readyState === "complete") hide(); else addEventListener("load", hide);
+    setTimeout(hide, 4000);
+  } else {
+    var iv = setInterval(function () {
+      if (root.classList.contains("map3d-ready") || window.map3dPending === false) { clearInterval(iv); hide(); }
+    }, 120);
+    addEventListener("load", function () { setTimeout(function () { if (!root.classList.contains("map3d")) { clearInterval(iv); hide(); } }, 4500); });
+    setTimeout(function () { clearInterval(iv); hide(); }, 7000);    // never hold the site back for long
+  }
+})();
+</script>
+
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><i></i></div>
 <div class="map-bg" id="mapbg" aria-hidden="true"></div>
