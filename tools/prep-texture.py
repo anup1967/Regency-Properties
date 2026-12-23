@@ -96,7 +96,7 @@ sea[lakes] = mix(sea, C("#8DB4BC"), np.ones_like(n1))[lakes]
 
 # ---- land ----
 grass, scrub, forest = C("#D4D3A6"), C("#BFC38E"), C("#93A970")
-city, city2, mangrove = C("#ECE3D0"), C("#E0D6C2"), C("#6E8E57")
+city, city2, mangrove = C("#D3D0CA"), C("#C4C0B8"), C("#6E8E57")
 g = mix(grass, scrub, ss(.35, .7, n1))
 g = mix(g, C("#DCCB9E"), ss(.42, .2, n2) * .8)          # dry fields
 g = mix(g, forest, ss(.62, .82, n2 * .6 + n1 * .4))
@@ -115,21 +115,41 @@ edge = ss(3, 0, dland) * seam
 img = mix(img, img * .85, edge)
 img = np.clip(img, 0, 255).astype(np.uint8)
 
-# ---- buildings: in built-up zones, off roads, away from the shore and airport ----
-road_near = cv2.dilate(roads, np.ones((3, 3), np.uint8)) > 0
+# ---- buildings: a dense city in built-up zones, aligned with the local street direction ----
+allroads = np.zeros((TH, TW), np.uint8)
+for k, w in (("motorway", 7), ("trunk", 5), ("primary", 3.4), ("secondary", 2.4)):
+    lines(d["roads"].get(k, []), allroads, w)
+road_near = cv2.dilate(allroads, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(8 * S) | 1, int(8 * S) | 1))) > 0
+# street orientation from the structure tensor of the road mask
+rf = cv2.GaussianBlur(allroads.astype(np.float32), (0, 0), 2)
+gx, gy = cv2.Sobel(rf, cv2.CV_32F, 1, 0), cv2.Sobel(rf, cv2.CV_32F, 0, 1)
+sg = 40 * S
+jxx, jyy, jxy = (cv2.GaussianBlur(v, (0, 0), sg) for v in (gx * gx, gy * gy, gx * gy))
+theta = .5 * np.arctan2(2 * jxy, jxx - jyy)
+cluster = noise(90, 3)
+plots = noise(22, 2)                                  # open plots, gardens and grounds between societies
 bl = []
-tries = 0
-while len(bl) < 2600 and tries < 400000:
-    tries += 1
-    x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
-    i, j = int(y), int(x)
-    if not landm[i, j] or airport[i, j] or road_near[i, j] or dsea[i, j] < 12: continue
-    if rng.random() > u[i, j] ** 1.8: continue
-    wx, wz = x / S + minx, y / S + minz
-    if math.hypot(wx, wz) < 30: continue                 # keep the office pin clear
-    tall = rng.random() < .18 * urban[i, j]
-    h = rng.uniform(9, 16) if tall else rng.uniform(2.2, 6.5)
-    bl.append([round(wx, 1), round(wz, 1), round(rng.uniform(4, 9), 1), round(rng.uniform(4, 9), 1), round(h, 1), round(rng.uniform(0, 3.14), 2)])
+SP = 7.0                                            # plot spacing, 70 m
+for wz in np.arange(minz, maxz, SP):
+    for wx in np.arange(minx, maxx, SP):
+        x, z = wx + rng.uniform(-2, 2), wz + rng.uniform(-2, 2)
+        j, i = int((x - minx) * S), int((z - minz) * S)
+        if not (0 <= i < TH and 0 <= j < TW): continue
+        if not landm[i, j] or airport[i, j] or road_near[i, j] or dsea[i, j] < 10: continue
+        uu = u[i, j]
+        if uu < .3 or rng.random() > (uu - .2) * 1.3: continue
+        if plots[i, j] < .36: continue
+        if math.hypot(x, z) < 14: continue           # keep the office pin clear
+        t = cluster[i, j] * .7 + uu * .5 + rng.random() * .3
+        if t > 1.0:   h = rng.uniform(8, 12.5)        # 27-40 floor towers
+        elif t > .8: h = rng.uniform(4.5, 8)         # 15-26 floors, typical of Ulwe and Kharghar
+        elif t > .6: h = rng.uniform(2.2, 4.5)
+        else:        h = rng.uniform(1.0, 2.2)
+        tower = h > 4.5
+        bw = rng.uniform(3.2, 4.6) if tower else rng.uniform(3.5, 5.8)
+        bd = rng.uniform(3.2, 4.6) if tower else rng.uniform(3.0, 5.0)
+        rot = float(theta[i, j]) + (rng.random() < .5) * math.pi / 2 + rng.normal(0, .04)
+        bl.append([x, z, bw, bd, h, rot])
 
 # ---- trees: mangroves along the coast, groves in green areas ----
 tr = []
@@ -139,6 +159,7 @@ while len(tr) < 3200 and tries < 400000:
     x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
     i, j = int(y), int(x)
     if not landm[i, j] or airport[i, j] or road_near[i, j]: continue
+    if u[i, j] > .55 and rng.random() > .08: continue
     p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7)
     if rng.random() > p: continue
     tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(2.5, 5.5), 1), 1 if mang[i, j] > .4 else 0])
@@ -152,11 +173,17 @@ for x, z, bw, bd, h, r in bl:
 for x, z, r, m in tr:
     cv2.circle(ao, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), int(r * 1.3 * S * 16), .6, -1, cv2.LINE_AA, 4)
 ao = np.clip(cv2.GaussianBlur(ao, (0, 0), 2.2 * S), 0, 1) * landm
-img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .32), 0, 255).astype(np.uint8)
+img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .38), 0, 255).astype(np.uint8)
 cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 
 d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}
-d["bldg"] = bl
+# buildings go to a compact binary file: int16 x*4, z*4, w*10, d*10, h*10, rot*1000
+arr = np.array([[x * 4, z * 4, w * 10, dd * 10, h * 10, r * 1000] for x, z, w, dd, h, r in bl])
+arr = np.round(arr).astype("<i2")
+rng.shuffle(arr)                                     # shuffled, so phones can take an even subset
+arr.tofile("assets/bldg.bin")
+d.pop("bldg", None)
+d["bldgCount"] = len(arr)
 d["trees"] = tr
 json.dump(d, open(J, "w"), separators=(",", ":"))
 print("texture", TW, TH, "buildings", len(bl), "trees", len(tr))

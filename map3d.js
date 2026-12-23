@@ -164,12 +164,20 @@ async function start() {
 
   /* ---------- buildings in the built-up areas (stylised, placed procedurally) ---------- */
   const m4b = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
-  if (data.bldg && data.bldg.length) {
+  let blist = null;
+  try {
+    const buf = await (await fetch("assets/bldg.bin")).arrayBuffer();
+    const a = new Int16Array(buf), n = a.length / 6, step = small ? 3 : 1;
+    blist = [];
+    for (let i = 0; i < n; i += step) { const o = i * 6; blist.push([a[o] / 4, a[o + 1] / 4, a[o + 2] / 10, a[o + 3] / 10, a[o + 4] / 10, a[o + 5] / 1000]); }
+  } catch (e) { blist = null; }
+  if (blist && blist.length) {
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0);
-    const bc = new Float32Array(bg.attributes.position.count * 3);
-    for (let i = 0; i < bg.attributes.position.count; i++) { const k = bg.attributes.position.getY(i) > .5 ? 1 : .68; bc.set([k, k, k], i * 3); }
+    // vertex shade: darker at street level, roofs a touch greyer than walls
+    const bp = bg.attributes.position, bn = bg.attributes.normal, bc = new Float32Array(bp.count * 3);
+    for (let i = 0; i < bp.count; i++) { const k = bn.getY(i) > .5 ? .9 : (bp.getY(i) > .5 ? 1 : .62); bc.set([k, k, k], i * 3); }
     bg.setAttribute("color", new THREE.BufferAttribute(bc, 3));
-    const list = small ? data.bldg.filter((_, i) => i % 2 === 0) : data.bldg;
+    const list = blist;
     const bmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
     // window rows on the building sides; they fade out with distance so they never shimmer
     bmat.onBeforeCompile = (sh) => {
@@ -178,18 +186,24 @@ async function start() {
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBP; varying vec3 vBN;")
         .replace("#include <color_fragment>", `#include <color_fragment>
         float side = 1. - step(.5, abs(normalize(vBN).y));
-        float yy = (vBP.y - 2.2) * 1.6, hx = (vBP.x + vBP.z) * 1.1;
+        float yy = (vBP.y - 2.2) * 3.2, hx = (vBP.x + vBP.z) * 2.4;   // a floor every ~3 m
         float row = smoothstep(.5, .56, fract(yy)) * (1. - smoothstep(.9, .96, fract(yy)));
         float col = smoothstep(.12, .2, fract(hx)) * (1. - smoothstep(.8, .88, fract(hx)));
         float fade = 1. - smoothstep(.25, .7, max(fwidth(yy), fwidth(hx)));
-        float win = row * col * side * fade * step(.6, vBP.y - 2.2);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46, .53, .58), win * .55);`);
+        float win = row * col * side * fade * step(.4, vBP.y - 2.2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .47, .53), win * .6);`);
     };
     const bm = new THREE.InstancedMesh(bg, bmat, list.length);
-    const pal = ["#F4EFE6", "#ECE4D6", "#E2D9C9", "#F7F3EC", "#DCCFB9", "#D9C2AA", "#E8E2DA"].map((c) => new THREE.Color(c));
+    // painted residential façades for most; glass and grey for the taller towers
+    const pal = ["#F4F1EA", "#ECE6DA", "#E4DED3", "#F7F5F0", "#DDD3C2", "#E9DCCB", "#D9D7D2", "#EFE7DD", "#E3C9AE", "#D8DEE0"].map((c) => new THREE.Color(c));
+    const glass = ["#A9BAC6", "#B9C7CF", "#C9D1D4", "#9DAFBC", "#D2D5D3"].map((c) => new THREE.Color(c));
+    const tint = new THREE.Color();
     list.forEach(([x, z, w, dd, h, r], i) => {
       q.setFromAxisAngle(up, r); m4b.compose(v3.set(x, 2.2, z), q, sc.set(w, h, dd));
-      bm.setMatrixAt(i, m4b); bm.setColorAt(i, pal[(i * 7) % pal.length]);
+      bm.setMatrixAt(i, m4b);
+      const g = h > 8.5 && i % 3 === 0;   // a few glass towers; most societies are painted
+      tint.copy((g ? glass : pal)[(i * 7) % (g ? glass.length : pal.length)]).multiplyScalar(.95 + (i % 11) / 110);
+      bm.setColorAt(i, tint);
     });
     bm.castShadow = true; bm.receiveShadow = true; scene.add(bm);
   }
@@ -239,7 +253,8 @@ async function start() {
   const routeCurve = new THREE.CatmullRomCurve3(data.route.map(([x, z]) => new THREE.Vector3(x, 5, z)), false, "catmullrom", .2);
   const routeGeo = new THREE.TubeGeometry(routeCurve, 320, 1.8, 8, false);
   const routeMat = new THREE.MeshStandardMaterial({ color: "#7A2A22", emissive: "#7A2A22", emissiveIntensity: .5 });
-  const route = new THREE.Mesh(routeGeo, routeMat); scene.add(route);
+  routeMat.depthTest = false; routeMat.transparent = true; routeMat.opacity = .92;   // the route reads like a navigation line over the city
+  const route = new THREE.Mesh(routeGeo, routeMat); route.renderOrder = 5; scene.add(route);
   const routeCount = routeGeo.index.count;
   routeGeo.setDrawRange(0, 0);
 
