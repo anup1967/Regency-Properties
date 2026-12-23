@@ -738,8 +738,7 @@ html.nofl.js .jstep.on{display:block!important}
    ===================================================================== */
 .flight .map-bg{opacity:1}
 html.flight .map-bg canvas.fl{display:block;width:100%!important;height:100%!important;object-fit:cover}
-.fl-stage{position:absolute;inset:0;transform-origin:50% 45%;animation:flDrift 28s ease-in-out infinite alternate;will-change:transform}
-@keyframes flDrift{from{transform:scale(1.03)}to{transform:scale(1.07) translate3d(-1.2%,-.8%,0)}}
+.fl-stage{position:absolute;inset:0}
 .flight .cloud-fly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .flight .map-bg{background:#DCE6EA}
 /* phones: a lighter veil, so the map reads behind every section while the text stays clear */

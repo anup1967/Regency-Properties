@@ -1,7 +1,8 @@
 /* Phones: the 3D flight over Navi Mumbai, pre-rendered as frames and played back by scroll.
-   Light on the phone (no 3D, no shaders): the page scrubs through small AVIF frames, blending
-   between neighbours, with live clouds and place names on top. Frames load nearest-first, and only
-   a few are kept decoded at a time, so memory and data stay low. */
+   Light on the phone (no 3D, no shaders): while you scroll, the page blends through mid-size AVIF
+   frames; when you stop, the camera settles on the nearest frame and a full-resolution (1080 x 2340)
+   version fades in, so the resting picture is as sharp as the screen. Live clouds and place names sit
+   on top. Frames load nearest-first, and only a few are kept decoded at a time. */
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -35,14 +36,14 @@
   function start(D) {
     var box = document.getElementById("mapbg");
     if (!box) return fallback();
-    var N = D.n, FW = D.w, FH = D.h, SEG = D.seg;      // SEG: intro, a (hero), b (journey), c (rest of page): [first, last] frame
+    var N = D.n, FW = D.cw, FH = D.ch, SEG = D.seg;      // SEG: intro, a (hero), b (journey), c (rest of page): [first, last] frame
     var PY = D.py, LAB = D.labels;
 
     /* ---------- layers ---------- */
     box.innerHTML = "";
     var stage = document.createElement("div"); stage.className = "fl-stage"; box.appendChild(stage);
     var cv = document.createElement("canvas"); cv.className = "fl"; cv.width = FW; cv.height = FH; stage.appendChild(cv);
-    var ctx = cv.getContext("2d", { alpha: false });
+    var ctx = cv.getContext("2d", { alpha: false }); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#DCE6EA"; ctx.fillRect(0, 0, FW, FH);
     var labLayer = document.createElement("div"); labLayer.className = "map-labels"; stage.appendChild(labLayer);
     var fly = document.createElement("canvas"); fly.className = "cloud-fly"; box.appendChild(fly);
@@ -67,12 +68,13 @@
       for (var j = 0; j < N; j += step) want(j);
     });
     want(N - 1);
+    function name(i) { return "f" + (i < 10 ? "0" : "") + i + ".avif"; }
     var inflight = 0, next = 0, MAXQ = 4;
     function pump() {
       while (inflight < MAXQ && next < order.length) {
         (function (i) {
           inflight++;
-          fetch(DIR + "f" + (i < 10 ? "0" : "") + i + ".avif").then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+          fetch(DIR + "s/" + name(i)).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
             .then(function (b) { blobs[i] = b; loaded[i] = 1; dirty = true; onLoaded(); })
             .catch(function () {})
             .then(function () { inflight--; pump(); });
@@ -111,6 +113,27 @@
         if (loaded[j]) bitmap(j);
       }
       return -1;
+    }
+
+    /* ---------- full-resolution frames, fetched for the frame the camera rests on ---------- */
+    var hdBlob = {}, hdBmp = {}, hdOrder = [], hdShown = -1, hdA = 0;
+    function hd(i) {
+      if (hdBmp[i]) return hdBmp[i];
+      if (light || hdBlob[i] !== undefined) return null;
+      hdBlob[i] = null;
+      fetch(DIR + "hd/" + name(i)).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+        if (!b) return;
+        return createImageBitmap(b).then(function (bm) {
+          hdBmp[i] = bm; hdOrder.push(i);
+          while (hdOrder.length > 3) {                    // keep at most three (about 30 MB)
+            var d = hdOrder.shift();
+            if (d === hdShown) { hdOrder.push(d); continue; }
+            if (hdBmp[d].close) hdBmp[d].close(); delete hdBmp[d]; delete hdBlob[d];
+          }
+          kick();
+        });
+      }).catch(function () {});
+      return null;
     }
 
     /* ---------- scroll position → frame ---------- */
@@ -196,6 +219,7 @@
       if (a !== drawnA || b !== drawnB || Math.abs(w - drawnF) > .004 || dirty) {
         ctx.globalAlpha = 1; ctx.drawImage(bmps[a], 0, 0, FW, FH);
         if (b !== a && w > .004) { ctx.globalAlpha = w; ctx.drawImage(bmps[b], 0, 0, FW, FH); ctx.globalAlpha = 1; }
+        if (hdShown >= 0 && a === hdShown && b === hdShown && hdBmp[hdShown] && hdA > 0) { ctx.globalAlpha = hdA; ctx.drawImage(hdBmp[hdShown], 0, 0, FW, FH); ctx.globalAlpha = 1; }
         drawnA = a; drawnB = b; drawnF = w; dirty = false;
         place(a, b, w);
         if (!root.classList.contains("map3d-ready")) root.classList.add("map3d-ready");
@@ -217,6 +241,8 @@
       var dt = Math.min(.1, (now - last) / 1000); last = now;
       var t = (now - t0) / 1000;
       var goal = target();
+      var resting = introT < 0 && now - lastInput > 220;
+      if (resting) goal = Math.round(goal);                            // at rest, settle on a whole frame
       dirPrev = goal > lastT ? 1 : goal < lastT ? -1 : dirPrev; lastT = goal;
       if (introT >= 0) {
         introT += dt;
@@ -228,12 +254,21 @@
         if (Math.abs(goal - f) < .002) f = goal;
       }
       prefetch(f, dirPrev);
+      var fading = false;
+      if (resting && f === goal) {
+        if (hdShown !== goal) { hdShown = goal; hdA = 0; }
+        if (hd(goal) && hdA < 1) { hdA = Math.min(1, hdA + dt * 3.5); dirty = true; fading = hdA < 1; }
+      } else if (hdShown >= 0) { hdShown = -1; hdA = 0; dirty = true; }
       var clouds = render(t);
-      var moving = introT >= 0 || Math.abs(goal - f) > .002 || clouds;
-      if (moving) requestAnimationFrame(loop); else running = false;
+      var moving = introT >= 0 || Math.abs(goal - f) > .002 || clouds || fading || (resting && f !== goal);
+      if (moving) requestAnimationFrame(loop);
+      else if (!resting) { running = false; setTimeout(kick, 240); }          // wake up to settle once scrolling stops
+      else running = false;
     }
     function kick() { if (!running && started) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
-    addEventListener("scroll", kick, { passive: true });
+    var lastInput = 0;
+    addEventListener("scroll", function () { lastInput = performance.now(); kick(); }, { passive: true });
+    addEventListener("touchmove", function () { lastInput = performance.now(); }, { passive: true });
     addEventListener("resize", function () { dirty = true; kick(); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) kick(); });
 
@@ -242,7 +277,7 @@
       if (started) return;
       var any = false; for (var i = 0; i < N; i++) if (loaded[i]) { any = true; break; }
       if (!any) return fallback();
-      started = true;
+      started = true; hd(SEG.intro[1]);                                    // the first resting frame, ready in full resolution
       if (scrollY < 40) introT = 0; else f = target();
       root.classList.add("flight-ready"); window.flightPending = false;
       kick();
