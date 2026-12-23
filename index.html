@@ -96,15 +96,28 @@
         <a class="btn" data-wa href="#">Arrange a consultation <span class="arr" aria-hidden="true">→</span></a>
         <a class="ulink" href="#course">Explore the course <span class="arr" aria-hidden="true">→</span></a>
       </div>
-      <div class="intent" role="group" aria-label="What are you looking for?">
-        <span class="label">I want to</span>
-        <a data-intent="buy" href="#">Buy</a><a data-intent="sell" href="#">Sell</a><a data-intent="rent" href="#">Rent</a><a data-intent="invest" href="#">Invest</a>
-      </div>
+      <form class="finder" id="finder" aria-label="Tell us what you are looking for">
+        <div class="finder-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-mode="buy">Buy</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="rent">Rent</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="sell">Sell</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="invest">Invest</button>
+        </div>
+        <div class="finder-row">
+          <label class="fld"><span>Property</span>
+            <select name="type"><option>Apartment</option><option>Shop</option><option>Office</option><option>Plot / Land</option><option>Row house / Villa</option></select>
+          </label>
+          <label class="fld"><span>Location</span>
+            <select name="loc"><option>Ulwe</option><option>Kharghar</option><option>Panvel</option><option>Dronagiri</option><option>Taloja</option><option>Belapur</option><option>Nerul</option><option>Seawoods</option><option>Vashi</option><option>Anywhere in Navi Mumbai</option></select>
+          </label>
+          <label class="fld"><span>Budget</span>
+            <select name="budget" data-buy="Any budget|Under ₹50 lakh|₹50 lakh – ₹1 crore|₹1 – 2 crore|Above ₹2 crore" data-rent="Any budget|Under ₹15,000 / month|₹15,000 – 30,000 / month|₹30,000 – 60,000 / month|Above ₹60,000 / month"></select>
+          </label>
+          <button class="btn finder-go" type="submit">Find with Atish <span class="arr" aria-hidden="true">→</span></button>
+        </div>
+        <p class="finder-note">Your requirement opens in WhatsApp, ready to send.</p>
+      </form>
     </div>
-    <figure class="portrait">
-      <div class="ph frame"><img data-par=".05" src="assets/atish.jpg" alt="Atish A. Sawant, founder of Regency Properties" width="640" height="844" fetchpriority="high"></div>
-      <figcaption class="plate"><span class="label">Founder</span><b>Atish A. Sawant</b><span class="plate-sub">14+ years in Navi Mumbai real estate</span></figcaption>
-    </figure>
   </div>
   <div class="wrap">
     <div class="stats draw strong">
@@ -150,6 +163,10 @@
   <div class="side"><div class="sticky">
     <p class="label orn rv">Why Regency · The founder</p>
     <h2 class="mask"><span>Trusted in Navi Mumbai since 2012.</span></h2>
+    <figure class="portrait rv" data-d="60">
+      <div class="ph frame"><img data-par=".05" src="assets/atish.jpg" alt="Atish A. Sawant, founder of Regency Properties" width="640" height="844" loading="lazy"></div>
+      <figcaption class="plate"><span class="label">Founder</span><b>Atish A. Sawant</b><span class="plate-sub">14+ years in Navi Mumbai real estate</span></figcaption>
+    </figure>
     <p class="rv" data-d="100"><b>Atish A. Sawant</b>, Founder</p>
     <blockquote class="lift" data-d="160">My mission is to help aspiring and existing property consultants grow professionally, ethically and confidently.</blockquote>
   </div></div>

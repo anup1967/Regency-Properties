@@ -192,6 +192,42 @@
     if (next) next.addEventListener("click", function () { reel.scrollBy({ left: step(), behavior: reduce ? "auto" : "smooth" }); });
   }
 
+  /* ---------- 6a. Hero finder: tabs + fields compose a WhatsApp message to Atish ---------- */
+  var finder = $("#finder");
+  if (finder) {
+    var mode = "buy", bsel = finder.elements.budget;
+    var fillBudget = function () {
+      var list = (bsel.getAttribute(mode === "rent" ? "data-rent" : "data-buy") || "").split("|");
+      bsel.innerHTML = list.map(function (o) { return "<option>" + o + "</option>"; }).join("");
+      bsel.closest(".fld").hidden = mode === "sell";
+    };
+    $$(".finder-tabs button", finder).forEach(function (b) {
+      b.addEventListener("click", function () {
+        mode = b.getAttribute("data-mode");
+        $$(".finder-tabs button", finder).forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+        fillBudget();
+      });
+    });
+    fillBudget();
+    finder.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var t = finder.elements.type.value.toLowerCase().replace("row house / villa", "row house or villa").replace("plot / land", "plot"), l = finder.elements.loc.value, bud = bsel.value;
+      var art = /^[aeiou]/.test(t) ? "an " : "a ";
+      var where = l.indexOf("Anywhere") === 0 ? "anywhere in Navi Mumbai" : "in " + l;
+      var verb = { buy: "I am looking to buy " + art + t + " " + where, rent: "I am looking to rent " + art + t + " " + where,
+                   sell: "I would like to sell my " + t + " " + where, invest: "I would like to invest in " + art + t + " " + where }[mode];
+      var msg = "Hello Atish, " + verb + (mode !== "sell" && bud && bud !== "Any budget" ? ", budget " + bud : "") + ". Please guide me.";
+      window.open(waBase + encodeURIComponent(msg), "_blank", "noopener");
+    });
+  }
+
+  /* the 3D map comes forward while the hero is on screen */
+  var heroEl = $(".hero");
+  if (heroEl) {
+    var heroOn = function () { document.documentElement.classList.toggle("hero-on", heroEl.getBoundingClientRect().bottom > innerHeight * .35); };
+    addEventListener("scroll", heroOn, { passive: true }); heroOn();
+  }
+
   /* ---------- 6b. WhatsApp nudge: appears once per visit after reading half the page ---------- */
   var nudge = $("#nudge");
   if (nudge && !mem.get("rp-nudge")) {
