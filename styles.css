@@ -709,3 +709,26 @@ html:not(.map3d-ready) .hero-window{background:radial-gradient(ellipse at 30% 30
 
 /* no fixed-layer tricks on phones */
 .lite .hero-drift{transform:none!important;opacity:1!important}
+
+/* LITE location story: a full-screen picture that zooms, drifts and crossfades with the scroll */
+.jpics{display:none}
+html.lite .journey{height:330svh}
+html.lite .journey-stick{position:sticky;top:0;height:100svh;display:flex;align-items:flex-end;padding:0 0 84px;overflow:hidden;pointer-events:auto}
+.lite .jpics{display:block;position:absolute;inset:0;z-index:0;background:#DCE6EA}
+.lite .jpics i{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity;transform:scale(1.06)}
+.lite .jpics i:first-child{opacity:1}
+.lite .jpics::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(248,245,238,.55) 0%,rgba(248,245,238,0) 22%,rgba(248,245,238,0) 55%,rgba(248,245,238,.35) 100%)}
+.lite .journey-stick>.wrap{position:relative;z-index:1;width:100%}
+.lite .journey-card{width:100%;background:rgba(255,255,255,.96);border:1px solid rgba(30,25,24,.08);border-top:2px solid var(--gold);border-radius:16px;
+  padding:18px 18px 16px;margin:0;box-shadow:0 20px 44px -22px rgba(30,20,14,.45)}
+.lite .journey-card .label.orn{display:none}
+.lite .journey-card h2{font-size:24px;margin:0 0 4px}
+.lite .jsteps{display:block;overflow:visible;margin:10px 0 0;padding:0}
+.lite .jstep,.lite.js .jstep{display:none!important;flex:none;border:0!important;border-left:1px solid var(--burgundy)!important;border-radius:0;background:none;padding:6px 0 6px 14px;box-shadow:none;overflow:visible}
+html.lite.js .jstep:not(.on){display:none!important}
+html.lite.js .jstep.on{display:block!important}
+.lite .jstep::before{display:none}
+.lite .jstep>*{margin-left:0!important;margin-right:0!important}
+.lite .jbar{display:block!important;margin-top:12px}
+/* hero picture drifts with the scroll */
+.lite .hero-window::before{transform:translate3d(0,calc(var(--hp,0) * 28px),0) scale(calc(1 + var(--hp,0) * .06));will-change:transform}

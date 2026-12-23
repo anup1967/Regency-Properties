@@ -283,7 +283,12 @@
   var journey = $("#journey");
   if (journey) {
     var steps = $$(".jstep", journey), jbar = $(".jbar", journey);
+    // phones: a picture story instead of the 3D flight (pictures load only on phones)
+    var pics = window.SITE_LITE ? $$(".jpics i", journey) : [];
+    pics.forEach(function (p) { p.style.backgroundImage = "url(" + p.getAttribute("data-bg") + ")"; });
+    var jQ = false;
     var jUpdate = function () {
+      jQ = false;
       var r = journey.getBoundingClientRect(), span = r.height - innerHeight;
       var jp = span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
       var inside = r.top < innerHeight * .35 && r.bottom > innerHeight * .65;
@@ -291,8 +296,25 @@
       if (jbar) jbar.style.setProperty("--jp", jp.toFixed(3));
       var k = jp < .28 ? 0 : jp < .55 ? 1 : 2;
       steps.forEach(function (s, i) { s.classList.toggle("on", i === k); });
+      if (pics.length) {
+        // each picture slowly pushes in and drifts while it is on screen, then crossfades to the next
+        var seg = jp * 3;
+        pics.forEach(function (p, i) {
+          var local = Math.max(0, Math.min(1, seg - i));
+          var op = i === 0 ? 1 : Math.max(0, Math.min(1, (seg - i + .18) / .36));
+          p.style.opacity = op.toFixed(3);
+          p.style.transform = "translate3d(" + (-3 * local).toFixed(2) + "%," + (-4 * local).toFixed(2) + "%,0) scale(" + (1.06 + .14 * local).toFixed(4) + ")";
+        });
+      }
     };
-    addEventListener("scroll", jUpdate, { passive: true }); addEventListener("resize", jUpdate); jUpdate();
+    var jOnScroll = function () { if (!jQ) { jQ = true; requestAnimationFrame(jUpdate); } };
+    addEventListener("scroll", jOnScroll, { passive: true }); addEventListener("resize", jOnScroll); jUpdate();
+    // phones: the hero picture drifts gently with the scroll
+    var hw = window.SITE_LITE ? $(".hero-window") : null, hQ = false;
+    if (hw) addEventListener("scroll", function () {
+      if (hQ) return; hQ = true;
+      requestAnimationFrame(function () { hQ = false; var y = Math.min(scrollY, innerHeight); hw.style.setProperty("--hp", (y / innerHeight).toFixed(3)); });
+    }, { passive: true });
   }
 
   function driveMap(p, vh) {
