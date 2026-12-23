@@ -22,11 +22,23 @@
    Larger screens load the full 3D map, in order, after the page. */
 (function () {
   var lite = matchMedia("(max-width: 760px), (hover: none) and (max-width: 1024px)").matches;
-  document.documentElement.classList.add(lite ? "lite" : "full");
+  var root = document.documentElement;
+  root.classList.add(lite ? "lite" : "full");
   window.SITE_LITE = lite;
-  if (lite) return;
   var cdn = "https://cdn.jsdelivr.net/npm/", head = document.head;
   function link(rel, href, as) { var l = document.createElement("link"); l.rel = rel; l.href = href; if (as) l.as = as; l.crossOrigin = "anonymous"; head.appendChild(l); }
+  if (lite) {
+    // phones: the map flight is played from small pre-rendered frames (flight.js).
+    // Data saver, very slow networks and reduced motion get the picture-based design instead.
+    var c = navigator.connection || {};
+    var skip = c.saveData || /2g/.test(c.effectiveType || "") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (skip) { root.classList.add("nofl"); return; }
+    root.classList.add("flight", "map3d");
+    link("preload", "assets/flight/flight.json", "fetch");
+    link("preload", "assets/flight/f00.avif", "fetch");
+    var fs = document.createElement("script"); fs.src = "flight.js"; fs.async = true; head.appendChild(fs);
+    return;
+  }
   // download everything for the 3D map at the same time, while the page itself renders
   link("preconnect", "https://cdn.jsdelivr.net");
   link("modulepreload", "map3d.min.js");                 // the 3D map and the parts of three.js it uses, in one file
@@ -86,7 +98,11 @@
     var wait = Math.max(0, 750 - (Date.now() - t0));       // never just a flicker
     setTimeout(function () { el.classList.add("done"); setTimeout(function () { el.classList.add("gone"); root.classList.remove("pl-lock"); setTimeout(function () { el.remove(); }, 800); }, 320); }, wait);
   }
-  if (root.classList.contains("lite")) {
+  if (root.classList.contains("flight")) {
+    // phones: lift the curtain once the first flight frames are ready
+    var iv2 = setInterval(function () { if (root.classList.contains("flight-ready") || root.classList.contains("nofl")) { clearInterval(iv2); hide(); } }, 100);
+    setTimeout(function () { clearInterval(iv2); hide(); }, 6500);
+  } else if (root.classList.contains("lite")) {
     if (document.readyState === "complete") hide(); else addEventListener("load", hide);
     setTimeout(hide, 4000);
   } else {

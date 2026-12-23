@@ -20,7 +20,7 @@
    Larger screens load the full 3D map, in order, after the page. */
 (function () {
   var lite = matchMedia("(max-width: 760px), (hover: none) and (max-width: 1024px)").matches;
-  document.documentElement.classList.add(lite ? "lite" : "full");
+  if (lite) document.documentElement.classList.add("lite", "nofl"); else document.documentElement.classList.add("full");
   window.SITE_LITE = lite;
   if (lite) return;
   var cdn = "https://cdn.jsdelivr.net/npm/", head = document.head;

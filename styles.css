@@ -661,74 +661,86 @@ html:not(.map3d-ready) .hero-window{background:radial-gradient(ellipse at 30% 30
 }
 
 /* =====================================================================
-   27. LITE (phones): a picture-based design built for mobile data
+   27. Picture-based phone design (fallback: data saver, slow networks, reduced motion, no AVIF)
    No live 3D, no fixed layers, no blur. Light images, simple layout.
    ===================================================================== */
-.lite .map-bg,.lite .map-veil,.lite .cloud-veil{display:none!important}
-.lite body{background:var(--canvas)}
-.lite .site-head>.wrap{background:rgba(255,255,255,.96)}
+.nofl .map-bg,.nofl .map-veil,.nofl .cloud-veil{display:none!important}
+.nofl body{background:var(--canvas)}
+.nofl .site-head>.wrap{background:rgba(255,255,255,.96)}
 
 /* hero: headline, then a picture of Navi Mumbai with the property finder overlapping its lower edge */
-.lite .hero{overflow:visible}
-.lite .hero-top{margin-bottom:18px}
-.lite .hero-window{box-shadow:none;height:auto;min-height:0;display:block;border-radius:0;padding:0;background:none}
-.lite .hero-window::before{content:"";display:block;height:44svh;min-height:260px;border-radius:18px;
+.nofl .hero{overflow:visible}
+.nofl .hero-top{margin-bottom:18px}
+.nofl .hero-window{box-shadow:none;height:auto;min-height:0;display:block;border-radius:0;padding:0;background:none}
+.nofl .hero-window::before{content:"";display:block;height:44svh;min-height:260px;border-radius:18px;
   background:#DCE6EA url("assets/m-hero.webp") center 40%/cover no-repeat;box-shadow:0 18px 40px -24px rgba(40,22,14,.45);
   animation:liteDrift 24s ease-in-out infinite alternate}
 @keyframes liteDrift{from{background-position:center 34%;background-size:112%}to{background-position:center 48%;background-size:124%}}
-.lite .hw-chip{top:14px;left:14px;background:rgba(255,255,255,.95)}
-.lite .hw-card{display:none}
-.lite .hero-window .finder{position:relative;margin:-56px 12px 0;max-width:none}
-.lite .hero-window .finder-tabs{background:#fff}
-.lite .finder-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px;box-shadow:0 18px 40px -20px rgba(40,22,14,.35)}
-.lite .finder-row .fld:nth-of-type(3){grid-column:1/-1}
-.lite .finder-go{grid-column:1/-1}
-.lite .fld select{height:46px;font-size:14.5px}
-.lite .hero-window .finder-note{display:block;margin:10px 4px 0}
-.lite .hero .stats{margin:22px 0 28px}
+.nofl .hw-chip{top:14px;left:14px;background:rgba(255,255,255,.95)}
+.nofl .hw-card{display:none}
+.nofl .hero-window .finder{position:relative;margin:-56px 12px 0;max-width:none}
+.nofl .hero-window .finder-tabs{background:#fff}
+.nofl .finder-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px;box-shadow:0 18px 40px -20px rgba(40,22,14,.35)}
+.nofl .finder-row .fld:nth-of-type(3){grid-column:1/-1}
+.nofl .finder-go{grid-column:1/-1}
+.nofl .fld select{height:46px;font-size:14.5px}
+.nofl .hero-window .finder-note{display:block;margin:10px 4px 0}
+.nofl .hero .stats{margin:22px 0 28px}
 
 /* location: three swipeable picture cards instead of the 3D fly-through */
-.lite .journey{height:auto}
-.lite .journey-stick{position:static;height:auto;display:block;padding:56px 0 40px;pointer-events:auto}
-.lite .journey-card{width:100%;background:none;border:0;padding:0;margin:0;box-shadow:none}
-.lite .journey-card .label.orn{display:flex}
-.lite .journey-card h2{font-size:30px;margin-bottom:6px}
-.lite .jsteps{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+.nofl .journey{height:auto}
+.nofl .journey-stick{position:static;height:auto;display:block;padding:56px 0 40px;pointer-events:auto}
+.nofl .journey-card{width:100%;background:none;border:0;padding:0;margin:0;box-shadow:none}
+.nofl .journey-card .label.orn{display:flex}
+.nofl .journey-card h2{font-size:30px;margin-bottom:6px}
+.nofl .jsteps{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
   margin:18px calc(-1 * clamp(20px,4vw,48px)) 0;padding:0 clamp(20px,4vw,48px) 10px;scrollbar-width:none}
-.lite .jsteps::-webkit-scrollbar{display:none}
-.lite .jstep,.lite.js .jstep,.lite.js .jstep:not(.on){display:block!important;opacity:1!important;flex:0 0 84%;scroll-snap-align:start;
+.nofl .jsteps::-webkit-scrollbar{display:none}
+.nofl .jstep,.nofl.js .jstep,.nofl.js .jstep:not(.on){display:block!important;opacity:1!important;flex:0 0 84%;scroll-snap-align:start;
   border:1px solid var(--line)!important;border-radius:18px;background:#fff;padding:0 0 18px;overflow:hidden;box-shadow:0 14px 30px -22px rgba(40,22,14,.4)}
-.lite .jstep::before{content:"";display:block;aspect-ratio:4/3;background:#DCE6EA center/cover no-repeat;margin-bottom:14px}
-.lite .jstep[data-step="0"]::before{background-image:url("assets/m-atal.webp")}
-.lite .jstep[data-step="1"]::before{background-image:url("assets/m-airport.webp")}
-.lite .jstep[data-step="2"]::before{background-image:url("assets/m-office.webp")}
-.lite .jstep>*{margin-left:18px!important;margin-right:18px!important}
-.lite .jstep p{font-size:15px}
-.lite .jbar{display:none}
-.lite .jsteps+.jbar{display:none}
+.nofl .jstep::before{content:"";display:block;aspect-ratio:4/3;background:#DCE6EA center/cover no-repeat;margin-bottom:14px}
+.nofl .jstep[data-step="0"]::before{background-image:url("assets/m-atal.webp")}
+.nofl .jstep[data-step="1"]::before{background-image:url("assets/m-airport.webp")}
+.nofl .jstep[data-step="2"]::before{background-image:url("assets/m-office.webp")}
+.nofl .jstep>*{margin-left:18px!important;margin-right:18px!important}
+.nofl .jstep p{font-size:15px}
+.nofl .jbar{display:none}
+.nofl .jsteps+.jbar{display:none}
 
 /* no fixed-layer tricks on phones */
-.lite .hero-drift{transform:none!important;opacity:1!important}
+.nofl .hero-drift{transform:none!important;opacity:1!important}
 
 /* LITE location story: a full-screen picture that zooms, drifts and crossfades with the scroll */
 .jpics{display:none}
-html.lite .journey{height:330svh}
-html.lite .journey-stick{position:sticky;top:0;height:100svh;display:flex;align-items:flex-end;padding:0 0 84px;overflow:hidden;pointer-events:auto}
-.lite .jpics{display:block;position:absolute;inset:0;z-index:0;background:#DCE6EA}
-.lite .jpics i{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity;transform:scale(1.06)}
-.lite .jpics i:first-child{opacity:1}
-.lite .jpics::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(248,245,238,.55) 0%,rgba(248,245,238,0) 22%,rgba(248,245,238,0) 55%,rgba(248,245,238,.35) 100%)}
-.lite .journey-stick>.wrap{position:relative;z-index:1;width:100%}
-.lite .journey-card{width:100%;background:rgba(255,255,255,.96);border:1px solid rgba(30,25,24,.08);border-top:2px solid var(--gold);border-radius:16px;
+html.nofl .journey{height:330svh}
+html.nofl .journey-stick{position:sticky;top:0;height:100svh;display:flex;align-items:flex-end;padding:0 0 84px;overflow:hidden;pointer-events:auto}
+.nofl .jpics{display:block;position:absolute;inset:0;z-index:0;background:#DCE6EA}
+.nofl .jpics i{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity;transform:scale(1.06)}
+.nofl .jpics i:first-child{opacity:1}
+.nofl .jpics::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(248,245,238,.55) 0%,rgba(248,245,238,0) 22%,rgba(248,245,238,0) 55%,rgba(248,245,238,.35) 100%)}
+.nofl .journey-stick>.wrap{position:relative;z-index:1;width:100%}
+.nofl .journey-card{width:100%;background:rgba(255,255,255,.96);border:1px solid rgba(30,25,24,.08);border-top:2px solid var(--gold);border-radius:16px;
   padding:18px 18px 16px;margin:0;box-shadow:0 20px 44px -22px rgba(30,20,14,.45)}
-.lite .journey-card .label.orn{display:none}
-.lite .journey-card h2{font-size:24px;margin:0 0 4px}
-.lite .jsteps{display:block;overflow:visible;margin:10px 0 0;padding:0}
-.lite .jstep,.lite.js .jstep{display:none!important;flex:none;border:0!important;border-left:1px solid var(--burgundy)!important;border-radius:0;background:none;padding:6px 0 6px 14px;box-shadow:none;overflow:visible}
-html.lite.js .jstep:not(.on){display:none!important}
-html.lite.js .jstep.on{display:block!important}
-.lite .jstep::before{display:none}
-.lite .jstep>*{margin-left:0!important;margin-right:0!important}
-.lite .jbar{display:block!important;margin-top:12px}
+.nofl .journey-card .label.orn{display:none}
+.nofl .journey-card h2{font-size:24px;margin:0 0 4px}
+.nofl .jsteps{display:block;overflow:visible;margin:10px 0 0;padding:0}
+.nofl .jstep,.nofl.js .jstep{display:none!important;flex:none;border:0!important;border-left:1px solid var(--burgundy)!important;border-radius:0;background:none;padding:6px 0 6px 14px;box-shadow:none;overflow:visible}
+html.nofl.js .jstep:not(.on){display:none!important}
+html.nofl.js .jstep.on{display:block!important}
+.nofl .jstep::before{display:none}
+.nofl .jstep>*{margin-left:0!important;margin-right:0!important}
+.nofl .jbar{display:block!important;margin-top:12px}
 /* hero picture drifts with the scroll */
-.lite .hero-window::before{transform:translate3d(0,calc(var(--hp,0) * 28px),0) scale(calc(1 + var(--hp,0) * .06));will-change:transform}
+.nofl .hero-window::before{transform:translate3d(0,calc(var(--hp,0) * 28px),0) scale(calc(1 + var(--hp,0) * .06));will-change:transform}
+
+/* =====================================================================
+   28. Phones: the map flight, pre-rendered frames played by scroll (flight.js)
+   ===================================================================== */
+.flight .map-bg{opacity:1}
+html.flight .map-bg canvas.fl{display:block;width:100%!important;height:100%!important;object-fit:cover}
+.fl-stage{position:absolute;inset:0;transform-origin:50% 45%;animation:flDrift 28s ease-in-out infinite alternate;will-change:transform}
+@keyframes flDrift{from{transform:scale(1.03)}to{transform:scale(1.07) translate3d(-1.2%,-.8%,0)}}
+.flight .cloud-fly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flight .map-bg{background:#DCE6EA}
+/* phones: a lighter veil, so the map reads behind every section while the text stays clear */
+.flight .map-veil{background:linear-gradient(180deg,rgba(248,245,238,.56),rgba(248,245,238,.5))}

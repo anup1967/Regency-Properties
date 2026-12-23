@@ -284,11 +284,15 @@
   if (journey) {
     var steps = $$(".jstep", journey), jbar = $(".jbar", journey);
     // phones: a picture story instead of the 3D flight (pictures load only on phones)
-    var pics = window.SITE_LITE ? $$(".jpics i", journey) : [];
-    pics.forEach(function (p) { p.style.backgroundImage = "url(" + p.getAttribute("data-bg") + ")"; });
+    var pics = [];
+    var picsOn = function () {   // the picture story runs only in the picture-based phone design
+      if (pics.length || !document.documentElement.classList.contains("nofl")) return;
+      pics = $$(".jpics i", journey);
+      pics.forEach(function (p) { p.style.backgroundImage = "url(" + p.getAttribute("data-bg") + ")"; });
+    };
     var jQ = false;
     var jUpdate = function () {
-      jQ = false;
+      jQ = false; picsOn();
       var r = journey.getBoundingClientRect(), span = r.height - innerHeight;
       var jp = span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
       var inside = r.top < innerHeight * .35 && r.bottom > innerHeight * .65;
@@ -310,7 +314,7 @@
     var jOnScroll = function () { if (!jQ) { jQ = true; requestAnimationFrame(jUpdate); } };
     addEventListener("scroll", jOnScroll, { passive: true }); addEventListener("resize", jOnScroll); jUpdate();
     // phones: the hero picture drifts gently with the scroll
-    var hw = window.SITE_LITE ? $(".hero-window") : null, hQ = false;
+    var hw = window.SITE_LITE ? $(".hero-window") : null, hQ = false;   // (only styled in the picture design)
     if (hw) addEventListener("scroll", function () {
       if (hQ) return; hQ = true;
       requestAnimationFrame(function () { hQ = false; var y = Math.min(scrollY, innerHeight); hw.style.setProperty("--hp", (y / innerHeight).toFixed(3)); });
