@@ -36,14 +36,25 @@ async function start() {
 
   const IVORY = new THREE.Color("#F6F1E6");
   const scene = new THREE.Scene();
-  scene.background = IVORY.clone();
+  const sky = document.createElement("canvas"); sky.width = 2; sky.height = 256;
+  const sg = sky.getContext("2d"), grd = sg.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, "#D5E3EA"); grd.addColorStop(.55, "#EAEFEC"); grd.addColorStop(1, "#F6F1E6");
+  sg.fillStyle = grd; sg.fillRect(0, 0, 2, 256);
+  const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyTex;
   scene.fog = new THREE.Fog(IVORY, 1800, 5200);
 
   const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 5, 9000);
 
-  scene.add(new THREE.HemisphereLight("#fffaf0", "#c9b48f", 1.15));
-  const sun = new THREE.DirectionalLight("#fff1d8", 1.6);
+  scene.add(new THREE.HemisphereLight("#F1F6F8", "#B9A47C", 1.05));
+  const sun = new THREE.DirectionalLight("#FFF0D6", 1.9);
   sun.position.set(-900, 1400, 700);
+  if (!small) {                               // soft building and tree shadows on larger screens
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -1500, right: 1500, top: 1500, bottom: -1500, near: 100, far: 4000 });
+    sun.shadow.bias = -.0004; sun.shadow.normalBias = 1.5;
+  }
   scene.add(sun);
 
   /* ---------- helpers ---------- */
@@ -67,48 +78,111 @@ async function start() {
   };
   const ribbons = (lines, w, y) => mergeGeometries(lines.filter((l) => l.length > 1).map((l) => ribbon(l, w, y)));
 
-  /* ---------- sea: animated water shader ---------- */
+  /* ---------- painted texture: sea depth, mudflats, mangroves, towns (tools/prep-texture.py) ---------- */
   const [[minX, minZ], [maxX, maxZ]] = data.bounds;
   const W = maxX - minX, D = maxZ - minZ;
+  const [TX, TZ] = data.tex ? data.tex.size : [W, D];
+  let tex = null;
+  try { tex = await new THREE.TextureLoader().loadAsync("assets/map-texture.jpg"); } catch (e) {}
+  if (tex) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  const setUV = (g) => {                       // map world x/z onto the texture
+    const p = g.attributes.position, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - minX) / TX; uv[i * 2 + 1] = 1 - (p.getZ(i) - minZ) / TZ; }
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  };
+
+  /* ---------- sea: painted depth colours, waves, sun glint and sky reflection ---------- */
+  const SUN = new THREE.Vector3(-900, 1400, 700).normalize();
   const seaMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uDeep: { value: new THREE.Color("#7F9DAD") }, uShallow: { value: new THREE.Color("#B9CDD5") }, uFog: { value: IVORY }, uFogNear: { value: 1800 }, uFogFar: { value: 5200 } },
+    uniforms: {
+      uTime: { value: 0 }, uTex: { value: tex }, uHasTex: { value: tex ? 1 : 0 },
+      uMin: { value: new THREE.Vector2(minX, minZ) }, uSize: { value: new THREE.Vector2(TX, TZ) },
+      uDeep: { value: new THREE.Color("#5F8DA6") }, uSky: { value: new THREE.Color("#E9F0F2") }, uSun: { value: SUN },
+      uFog: { value: IVORY }, uFogNear: { value: 1800 }, uFogFar: { value: 5200 },
+    },
     vertexShader: `varying vec3 vW; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uTime; uniform vec3 uDeep,uShallow,uFog; uniform float uFogNear,uFogFar; varying vec3 vW; varying float vD;
+    fragmentShader: `uniform float uTime,uHasTex,uFogNear,uFogFar; uniform sampler2D uTex; uniform vec2 uMin,uSize; uniform vec3 uDeep,uSky,uSun,uFog;
+      varying vec3 vW; varying float vD;
+      float wave(vec2 p){ float t=uTime;
+        return sin(p.x*.031+t*.9)*.5 + sin(p.y*.043-t*.7)*.4 + sin((p.x+p.y)*.071+t*1.3)*.25 + sin((p.x-p.y)*.11-t*1.6)*.15; }
       void main(){
-        float w = sin(vW.x*.012+uTime*.35)*.5 + sin(vW.z*.017-uTime*.28)*.5 + sin((vW.x+vW.z)*.006+uTime*.2);
-        float lines = smoothstep(.975,1.,abs(sin(vW.z*.05 + sin(vW.x*.018+uTime*.4)*1.2))) * (1.-smoothstep(300.,1600.,vD)*.6);
-        vec3 c = mix(uDeep,uShallow, .55+.18*w);
-        c = mix(c, vec3(1.), lines*.10);
-        float f = smoothstep(uFogNear,uFogFar,vD);
-        gl_FragColor = vec4(mix(c,uFog,f),1.);
+        vec2 uv = (vW.xz - uMin) / uSize;
+        vec3 base = uDeep;
+        if (uHasTex > .5 && uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) base = texture2D(uTex, vec2(uv.x, 1.-uv.y)).rgb;
+        float e = 1.5, h = wave(vW.xz);
+        vec3 N = normalize(vec3(-(wave(vW.xz+vec2(e,0.))-h)*1.6, 1., -(wave(vW.xz+vec2(0.,e))-h)*1.6));
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = pow(1. - max(dot(N, V), 0.), 4.);
+        vec3 c = mix(base, uSky, fres * .4);
+        float spec = pow(max(dot(reflect(-uSun, N), V), 0.), 70.);
+        c += vec3(1., .96, .86) * spec * .55;
+        c *= .97 + .05 * h;
+        float f = smoothstep(uFogNear, uFogFar, vD);
+        gl_FragColor = vec4(mix(c, uFog, f), 1.);
+        #include <colorspace_fragment>
       }`,
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, D * 3), seaMat);
   sea.rotation.x = -Math.PI / 2; sea.position.set((minX + maxX) / 2, -1, (minZ + maxZ) / 2);
   scene.add(sea);
 
-  /* ---------- land ---------- */
+  /* ---------- land, painted with the same texture ---------- */
   const landGeo = mergeGeometries(data.land.map((r) => new THREE.ExtrudeGeometry(toShape(r), { depth: 2.2, bevelEnabled: false })));
   landGeo.rotateX(-Math.PI / 2);
-  scene.add(new THREE.Mesh(landGeo, new THREE.MeshStandardMaterial({ color: "#F2EADB", roughness: 1 })));
-  // coastline edge
+  setUV(landGeo);
+  const landMat = tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }) : new THREE.MeshStandardMaterial({ color: "#E7E0C8", roughness: 1 });
+  const landMesh = new THREE.Mesh(landGeo, landMat); landMesh.receiveShadow = true; scene.add(landMesh);
+  // a faint shoreline line
   const coast = new THREE.Group();
   data.land.forEach((r) => r.forEach((ring) => {
     const g = new THREE.BufferGeometry().setFromPoints(ring.map(([x, z]) => new THREE.Vector3(x, 2.4, z)));
-    coast.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: "#46616D", transparent: true, opacity: .8 })));
+    coast.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: "#3E5A60", transparent: true, opacity: .35 })));
   }));
   scene.add(coast);
-  // lakes and creeks inland
-  if (data.water.length) {
+  if (!tex && data.water.length) {             // lakes are in the texture; draw them only without it
     const wg = mergeGeometries(data.water.map((r) => new THREE.ShapeGeometry(toShape(r))));
     wg.rotateX(-Math.PI / 2); wg.translate(0, 2.35, 0);
     scene.add(new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: "#A7BFCA" })));
   }
 
+  /* ---------- buildings in the built-up areas (stylised, placed procedurally) ---------- */
+  const m4b = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
+  if (data.bldg && data.bldg.length) {
+    const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0);
+    const bc = new Float32Array(bg.attributes.position.count * 3);
+    for (let i = 0; i < bg.attributes.position.count; i++) { const k = bg.attributes.position.getY(i) > .5 ? 1 : .68; bc.set([k, k, k], i * 3); }
+    bg.setAttribute("color", new THREE.BufferAttribute(bc, 3));
+    const list = small ? data.bldg.filter((_, i) => i % 2 === 0) : data.bldg;
+    const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), list.length);
+    const pal = ["#F4EFE6", "#ECE4D6", "#E2D9C9", "#F7F3EC", "#DCCFB9", "#D9C2AA", "#E8E2DA"].map((c) => new THREE.Color(c));
+    list.forEach(([x, z, w, dd, h, r], i) => {
+      q.setFromAxisAngle(up, r); m4b.compose(v3.set(x, 2.2, z), q, sc.set(w, h, dd));
+      bm.setMatrixAt(i, m4b); bm.setColorAt(i, pal[(i * 7) % pal.length]);
+    });
+    bm.castShadow = true; bm.receiveShadow = true; scene.add(bm);
+  }
+  /* ---------- trees: mangroves along the shore, groves inland ---------- */
+  if (data.trees && data.trees.length) {
+    const tg = new THREE.IcosahedronGeometry(1, 0);
+    const list = small ? data.trees.filter((_, i) => i % 2 === 0) : data.trees;
+    const tm = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), list.length);
+    const mang = [new THREE.Color("#4C6B3B"), new THREE.Color("#567548")], grove = [new THREE.Color("#6E8C4C"), new THREE.Color("#7F9957"), new THREE.Color("#627F45")];
+    list.forEach(([x, z, r, m], i) => {
+      q.setFromAxisAngle(up, i * 1.7); m4b.compose(v3.set(x, 2.2 + r * .45, z), q, sc.set(r, r * (m ? .55 : .85), r));
+      tm.setMatrixAt(i, m4b); tm.setColorAt(i, (m ? mang : grove)[i % (m ? 2 : 3)]);
+    });
+    tm.castShadow = true; scene.add(tm);
+  }
+
   /* ---------- roads, rail, runway ---------- */
-  const roadStyle = { motorway: [7, "#4A3F3A"], trunk: [5, "#5B504A"], primary: [3.4, "#6E645D"], secondary: [2, "#9C928A"] };
+  const roadStyle = { motorway: [7, "#F3EBDA"], trunk: [5, "#F6EFE1"], primary: [3.4, "#FAF5EA"], secondary: [2.2, "#FBF8F1"] };
   Object.entries(roadStyle).forEach(([k, [w, c]], i) => {
     const lines = data.roads[k]; if (!lines || !lines.length) return;
+    const casing = { motorway: "#B89C72", trunk: "#B3A58C", primary: "#BDB2A0" }[k];   // darker edge, like a road map
+    if (casing) scene.add(new THREE.Mesh(ribbons(lines, w + 2.2, 2.42 + i * .02), new THREE.MeshBasicMaterial({ color: casing })));
     scene.add(new THREE.Mesh(ribbons(lines, w, 2.5 + i * .02), new THREE.MeshBasicMaterial({ color: c })));
   });
   const railMat = new THREE.LineDashedMaterial({ color: "#6E645D", dashSize: 8, gapSize: 6, transparent: true, opacity: .7 });
@@ -247,7 +321,11 @@ async function start() {
       let op = on ? Math.max(0, Math.min(1, 1.6 - dist / 2600)) : 0;
       if (l.k === "office") op = on ? cam.focus : 0;
       l.el.style.opacity = op.toFixed(2);
-      if (op > 0) l.el.style.transform = `translate(-50%,-50%) translate(${((tmp.x + 1) / 2 * w).toFixed(1)}px,${((1 - tmp.y) / 2 * h).toFixed(1)}px)`;
+      if (op > 0) {
+        let sx = (tmp.x + 1) / 2 * w;
+        if (l.k === "office") { const hw = (l.hw ||= l.el.offsetWidth / 2) + 10; sx = Math.min(Math.max(sx, hw), w - hw); }  // keep the office tag on screen
+        l.el.style.transform = `translate(-50%,-50%) translate(${sx.toFixed(1)}px,${((1 - tmp.y) / 2 * h).toFixed(1)}px)`;
+      }
     }
     if (!reduce || t < 1) requestAnimationFrame(frame);
   }
