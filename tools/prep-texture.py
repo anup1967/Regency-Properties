@@ -108,7 +108,13 @@ g = mix(g, mix(city, city2, n3), u)
 # lawns, gardens and playgrounds in the open plots between housing societies
 park = ss(.36, .26, plots) * ss(.25, .5, u)
 g = mix(g, mix(C("#9DB46E"), C("#B3C485"), n3), park * .85)
-g = mix(g, C("#DAD2C2"), airportw * (.75 + .25 * n3))
+# airport grounds: mown grass with stripes along the runway
+_rw = d["runway"][0]; _ux, _uz = _rw[-1][0] - _rw[0][0], _rw[-1][1] - _rw[0][1]; _ul = math.hypot(_ux, _uz); _ux, _uz = _ux / _ul, _uz / _ul
+_gx, _gz = np.meshgrid(np.arange(TW, dtype=np.float32) / S + minx, np.arange(TH, dtype=np.float32) / S + minz)
+_q = -_uz * _gx + _ux * _gz
+stripes = (np.sin(_q / 5.0 * math.pi) > 0).astype(np.float32)
+grass = mix(C("#A8BB78"), C("#B7C788"), stripes)
+g = mix(g, grass, airportw * .92)
 g = mix(g, g * .94, n3 * .5)                              # fine grain
 beach = ss(4, 0, dsea) * (1 - mang)
 g = mix(g, C("#E6D9B6"), beach * .7)
@@ -171,7 +177,8 @@ while len(tr) < 15000 and tries < 2500000:
 vill = np.zeros((TH, TW), np.float32)
 nv = 0; tries = 0
 road_dist = cv2.distanceTransform((allroads == 0).astype(np.uint8), cv2.DIST_L2, 5) / S
-while nv < 170 and tries < 400000:
+vcs = []
+while nv < 360 and tries < 600000:
     tries += 1
     x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
     i, j = int(y), int(x)
@@ -180,7 +187,7 @@ while nv < 170 and tries < 400000:
     if not (8 < road_dist[i, j] < 45): continue                 # villages grow along the roads
     cx, cz = x / S + minx, y / S + minz
     if math.hypot(cx, cz) < 40: continue
-    nv += 1
+    nv += 1; vcs.append((cx, cz))
     R = rng.uniform(10, 24); n_h = int(R * rng.uniform(1.0, 1.7))
     cv2.circle(vill, (int(x), int(y)), int((R + 4) * S), 1.0, -1, cv2.LINE_AA)
     rot0 = rng.uniform(0, math.pi)
@@ -195,6 +202,98 @@ while nv < 170 and tries < 400000:
         tr.append([round(cx + math.cos(a_) * r_, 1), round(cz + math.sin(a_) * r_, 1), round(rng.uniform(1.5, 3), 1), 0])
 vill = cv2.GaussianBlur(vill, (0, 0), 3 * S)
 img = np.clip(mix(img.astype(np.float32), C("#D9D3C4"), vill * .3 * landm), 0, 255).astype(np.uint8)
+
+# ---- fill every empty field: farm tracks, jungles, farmhouses and industrial estates ----
+from scipy import ndimage
+lroads = []
+_, (niy, nix) = ndimage.distance_transform_edt(allroads == 0, return_indices=True)
+def curve(a, b, bend):
+    (ax, az), (bx, bz) = a, b
+    mx, mz = (ax + bx) / 2 - (bz - az) * bend, (az + bz) / 2 + (bx - ax) * bend
+    return [[round((1 - t) ** 2 * ax + 2 * (1 - t) * t * mx + t * t * bx, 1), round((1 - t) ** 2 * az + 2 * (1 - t) * t * mz + t * t * bz, 1)] for t in np.linspace(0, 1, 9)]
+def wpix(x, z): return int((x - minx) * S), int((z - minz) * S)
+for (cx, cz) in vcs:                                    # each village joins the nearest main road
+    j, i = wpix(cx, cz)
+    if 0 <= i < TH and 0 <= j < TW:
+        ex, ez = nix[i, j] / S + minx, niy[i, j] / S + minz
+        if math.hypot(ex - cx, ez - cz) < 260: lroads.append(curve((cx, cz), (ex, ez), rng.uniform(-.15, .15)))
+vca = np.array(vcs)
+for a_i, (cx, cz) in enumerate(vcs):                    # and its nearest neighbouring village
+    dd_ = np.hypot(vca[:, 0] - cx, vca[:, 1] - cz); dd_[a_i] = 1e9; b_i = int(np.argmin(dd_))
+    if a_i < b_i and dd_[b_i] < 230: lroads.append(curve((cx, cz), tuple(vca[b_i]), rng.uniform(-.2, .2)))
+lr_mask = np.zeros((TH, TW), np.uint8)
+lines(lroads, lr_mask, 2.0)
+img = np.clip(mix(img.astype(np.float32), C("#E6DFCD"), (lr_mask > 0).astype(np.float32) * landm * .95), 0, 255).astype(np.uint8)
+lr_near = cv2.dilate(lr_mask, np.ones((5, 5), np.uint8)) > 0
+# what is still empty becomes jungle or farmland
+empty = landm & ~airport & (u < .18) & (mang < .3) & (vill < .05) & ~road_near & ~lr_near
+jn = noise(70, 3) * .65 + noise(25, 2) * .35
+forest = empty & (jn > .5)
+fcol = mix(C("#5C7842"), C("#6E8A4F"), noise(12, 2))
+img = np.clip(mix(img.astype(np.float32), fcol, forest.astype(np.float32) * .85), 0, 255).astype(np.uint8)
+step_ = max(1, int(8.5 * S))
+ys, xs = np.nonzero(forest[::step_, ::step_])
+for i, j in zip(ys, xs):
+    x = (j * step_ + rng.uniform(0, step_)) / S + minx; z = (i * step_ + rng.uniform(0, step_)) / S + minz
+    tr.append([round(x, 1), round(z, 1), round(rng.uniform(3.0, 5.4), 1), 3])
+# farmhouses along the new tracks
+for l in lroads:
+    for k_ in range(1, len(l) - 1):
+        if rng.random() < .45:
+            (ax, az), (bx, bz) = l[k_ - 1], l[k_ + 1]; nn = math.hypot(bx - ax, bz - az) or 1
+            sd = rng.choice([-1, 1]) * rng.uniform(5, 9)
+            hx, hz = l[k_][0] - (bz - az) / nn * sd, l[k_][1] + (bx - ax) / nn * sd
+            j, i = wpix(hx, hz)
+            if 0 <= i < TH and 0 <= j < TW and landm[i, j] and not airport[i, j]:
+                bl.append([hx, hz, rng.uniform(2, 3.2), rng.uniform(1.8, 2.8), rng.uniform(.6, 1.3), math.atan2(-(bz - az), bx - ax)])
+                tr.append([round(hx + rng.uniform(-5, 5), 1), round(hz + rng.uniform(-5, 5), 1), round(rng.uniform(1.6, 2.8), 1), 0])
+# industrial estates beside the highways
+hw = np.zeros((TH, TW), np.uint8)
+for kk, w in (("motorway", 7), ("trunk", 5)): lines(d["roads"].get(kk, []), hw, w)
+hw_dist = cv2.distanceTransform((hw == 0).astype(np.uint8), cv2.DIST_L2, 5) / S
+ni_ = 0; tries = 0
+while ni_ < 26 and tries < 200000:
+    tries += 1
+    j, i = int(rng.random() * (TW - 1)), int(rng.random() * (TH - 1))
+    if not (empty[i, j] and not forest[i, j] and 12 < hw_dist[i, j] < 40): continue
+    ni_ += 1; cx, cz = j / S + minx, i / S + minz; th = float(theta[i, j])
+    for _ in range(int(rng.integers(5, 11))):
+        ox, oz = rng.uniform(-28, 28), rng.uniform(-16, 16)
+        hx, hz = cx + ox * math.cos(th) - oz * math.sin(th), cz + ox * math.sin(th) + oz * math.cos(th)
+        jj, ii = wpix(hx, hz)
+        if 0 <= ii < TH and 0 <= jj < TW and landm[ii, jj] and not road_near[ii, jj]:
+            bl.append([hx, hz, rng.uniform(8, 14), rng.uniform(4.5, 8), rng.uniform(1.2, 2.2), th])
+    cv2.circle(img, (j, i), int(34 * S), (196, 192, 184), -1, cv2.LINE_AA)
+
+# ---- airport layout for the 3D scene: terminal, apron and taxiway, north of the runway ----
+_cx, _cz = (_rw[0][0] + _rw[-1][0]) / 2, (_rw[0][1] + _rw[-1][1]) / 2
+_nx, _nz = (_uz, -_ux) if -_ux < 0 else (-_uz, _ux)
+if _nz > 0: _nx, _nz = -_nx, -_nz
+def rect(cx, cz, along, across, col, a=1.0):
+    pts = [[cx + _ux * sa * along / 2 + _nx * sb * across / 2, cz + _uz * sa * along / 2 + _nz * sb * across / 2] for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    cv2.fillPoly(img, [np.round(px(pts) * 16).astype(np.int32)], col, cv2.LINE_AA, 4)
+rect(_cx + _nx * 52, _cz + _nz * 52, 230, 46, (205, 202, 195))                  # apron
+rect(_cx + _nx * 22, _cz + _nz * 22, _ul * .9, 5, (150, 146, 140))              # parallel taxiway
+for f_ in (-.35, 0, .35): rect(_cx + _ux * _ul * f_ + _nx * 12, _cz + _uz * _ul * f_ + _nz * 12, 5, 22, (150, 146, 140))
+rect(_cx + _nx * 86, _cz + _nz * 86, 150, 22, (190, 186, 178))                   # landside forecourt
+d["airport"] = {"c": [round(_cx, 1), round(_cz, 1)], "u": [round(_ux, 4), round(_uz, 4)], "n": [round(_nx, 4), round(_nz, 4)], "len": round(_ul, 1)}
+
+# ---- ships: lanes that stay in open water ----
+ships = []; tries = 0
+while len(ships) < 16 and tries < 60000:
+    tries += 1
+    j, i = int(rng.random() * (TW - 1)), int(rng.random() * (TH - 1))
+    if landm[i, j] or lakes[i, j] or dland[i, j] < 45: continue
+    x0, z0 = j / S + minx, i / S + minz
+    if any(math.hypot(x0 - s_[0], z0 - s_[1]) < 140 for s_ in ships): continue
+    a_ = rng.uniform(0, math.pi * 2); L = rng.uniform(140, 360); ok = True
+    for t_ in np.linspace(0, L, 24):
+        jj, ii = wpix(x0 + math.cos(a_) * t_, z0 + math.sin(a_) * t_)
+        if not (0 <= ii < TH and 0 <= jj < TW) or landm[ii, jj] or dland[ii, jj] < 22: ok = False; break
+    if not ok: continue
+    kind = ["container", "container", "tanker", "ferry", "boat", "container", "boat", "ferry"][len(ships) % 8]
+    ships.append([round(x0, 1), round(z0, 1), round(a_, 3), round(L, 1), kind])
+d["ships"] = ships
 
 # ---- street trees lining the main roads in town ----
 town_edge = (cv2.dilate(town, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(7 * S) | 1, int(7 * S) | 1))) > 0) & ~(cv2.dilate(allroads, np.ones((3, 3), np.uint8)) > 0)
@@ -213,10 +312,11 @@ fieldc = np.zeros((TH, TW, 3), np.float32)
 for k_, cc in enumerate(crops):
     m_ = ((plotv >= k_ / len(crops)) & (plotv < (k_ + 1) / len(crops))).astype(np.float32)
     fieldc += m_[..., None] * cc
-rural = landm * (1 - ss(.15, .4, u)) * (1 - airportw) * (1 - mang) * (1 - vill)
+rural = landm * (1 - ss(.15, .4, u)) * (1 - airportw) * (1 - mang) * (1 - vill) * (1 - forest)
 img = np.clip(mix(img.astype(np.float32), fieldc, rural * .3), 0, 255).astype(np.uint8)
 canopy = np.zeros((TH, TW), np.float32)
 for x, z, r, m in tr:
+    if m == 3: continue
     cv2.circle(canopy, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), max(1, int(r * 1.15 * S * 16)), 1.0, -1, cv2.LINE_AA, 4)
 canopy = cv2.GaussianBlur(canopy, (0, 0), .7) * landm
 img = np.clip(mix(img.astype(np.float32), C("#6F8A4E"), canopy * .55), 0, 255).astype(np.uint8)
@@ -228,58 +328,126 @@ for x, z, bw, bd, h, r in bl:
     box = cv2.boxPoints((c, ((bw + 2.5) * S, (bd + 2.5) * S), math.degrees(r)))
     cv2.fillConvexPoly(ao, np.round(box * 16).astype(np.int32), .55 + min(h, 16) / 40, cv2.LINE_AA, 4)
 for x, z, r, m in tr:
+    if m == 3: continue
     cv2.circle(ao, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), int(r * 1.3 * S * 16), .6, -1, cv2.LINE_AA, 4)
 ao = np.clip(cv2.GaussianBlur(ao, (0, 0), 2.2 * S), 0, 1) * landm
 img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .38), 0, 255).astype(np.uint8)
 cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 76, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 
-# ---- outer ring: the land and sea carry on past the mapped area (mirrored, softened), so the map never ends in a blank edge ----
+# ---- outer ring: the land carries on past the mapped area with sharp towns, roads, forests and fields ----
 P = 2600                                               # units added on every side
-k = .25
+k = .5
+SK = S * k                                             # outer pixels per unit
 small_img = cv2.resize(img, (int(TW * k), int(TH * k)), interpolation=cv2.INTER_AREA)
 small_m = cv2.resize(landm.astype(np.uint8) * 255, (int(TW * k), int(TH * k)), interpolation=cv2.INTER_AREA)
-pp = int(round(P * S * k))
+pp = int(round(P * SK))
 sh_, sw_ = small_m.shape
-# land/sea continue outwards from the edge, then soften into wobbly, natural coastlines
 om = cv2.copyMakeBorder(small_m, pp, pp, pp, pp, cv2.BORDER_REPLICATE).astype(np.float32) / 255
 OH, OW = om.shape
 yy, xx = np.mgrid[0:OH, 0:OW]
 dout = np.maximum(np.maximum(pp - xx, xx - (pp + sw_ - 1)), np.maximum(pp - yy, yy - (pp + sh_ - 1))).clip(0).astype(np.float32)
+del yy, xx
 def onoise(sc, octv=4):
     out = np.zeros((OH, OW), np.float32); amp = 1; tot = 0
     for o in range(octv):
-        n_ = max(2, int(max(OW, OH) / (sc / 2 ** o)))
+        n_ = max(2, int(max(OW, OH) / (sc * SK / 2 ** o)))
         out += cv2.resize(rng.random((n_, n_)).astype(np.float32), (OW, OH), interpolation=cv2.INTER_CUBIC) * amp; tot += amp; amp *= .5
     return out / tot
-on1, on2 = onoise(300), onoise(90)
-grow = np.clip(dout / 60, 0, 1)
-g2 = ss(0, 220, dout)
-mb = cv2.GaussianBlur(om, (0, 0), 18) * (1 - g2) + cv2.GaussianBlur(om, (0, 0), 140) * g2
+on1, on2, on3 = onoise(900), onoise(280), onoise(60, 3)
+grow = np.clip(dout / (120 * SK), 0, 1)
+g2 = ss(0, 500 * SK, dout)
+mb = cv2.GaussianBlur(om, (0, 0), 30 * SK) * (1 - g2) + cv2.GaussianBlur(om, (0, 0), 260 * SK) * g2
 outer_land = (mb + (on1 - .5) * .7 * grow + (on2 - .5) * .25 * grow) > .5
 inner = dout == 0
 land_o = np.where(inner, om > .5, outer_land)
-# colours: soft generic fields and groves; sea deepens away from the shore
-dl = cv2.distanceTransform((~land_o).astype(np.uint8), cv2.DIST_L2, 5) / (S * k)
-fields = mix(mix(C("#D3D2A4"), C("#BFC48E"), ss(.35, .7, on1)), C("#98AD72"), ss(.6, .8, on2 * .6 + on1 * .4))
-fields = mix(fields, C("#DCCB9E"), ss(.42, .22, on2) * .7)
+outer_only = land_o & ~inner
+dl = cv2.distanceTransform((~land_o).astype(np.uint8), cv2.DIST_L2, 5) / SK
+dls = cv2.distanceTransform(land_o.astype(np.uint8), cv2.DIST_L2, 5) / SK
+# fields: a patchwork of plots, broken by forests
+cellp = int(32 * SK)
+pv = cv2.resize(rng.random((OH // cellp + 2, OW // cellp + 2)).astype(np.float32), ((OW // cellp + 2) * cellp, (OH // cellp + 2) * cellp), interpolation=cv2.INTER_NEAREST)[:OH, :OW]
+fieldo = np.zeros((OH, OW, 3), np.float32)
+for k_, cc in enumerate(crops):
+    m_ = ((pv >= k_ / len(crops)) & (pv < (k_ + 1) / len(crops))).astype(np.float32); fieldo += m_[..., None] * cc
+fieldo = mix(fieldo, mix(C("#D3D2A4"), C("#BFC48E"), ss(.35, .7, on1)), np.full((OH, OW), .45, np.float32))
+forest_o = (on2 * .6 + on3 * .4) > .52
+landc = mix(fieldo, mix(C("#62804A"), C("#74905A"), on3), forest_o.astype(np.float32) * .78)
 seac = mix(mix(C("#9FC3BE"), C("#7FA9BA"), ss(8, 90, dl)), C("#5F8DA6"), ss(90, 420, dl))
-oimg = np.where(land_o[..., None], fields, seac)
-# near the seam, carry the map's own edge colours outwards so there is no visible border
-rep = cv2.copyMakeBorder(small_img, pp, pp, pp, pp, cv2.BORDER_REPLICATE).astype(np.float32)
-rep = cv2.GaussianBlur(rep, (0, 0), 6)
-rep_ok = (land_o == (cv2.copyMakeBorder(small_m, pp, pp, pp, pp, cv2.BORDER_REPLICATE) > 127))
-wseam = (1 - ss(0, 70, dout)) * rep_ok
-oimg = mix(oimg, rep, wseam)
+oimg = np.where(land_o[..., None], landc, seac)
+oimg = mix(oimg, C("#E6D9B6"), ss(4, 0, dls) * land_o)            # beaches
+# towns joined by roads
+towns = []; tries = 0
+while len(towns) < 46 and tries < 20000:
+    tries += 1
+    j, i = int(rng.random() * (OW - 1)), int(rng.random() * (OH - 1))
+    if not outer_only[i, j] or dls[i, j] < 30: continue
+    if dout[i, j] > 2300 * SK: continue
+    x, z = j / SK + (minx - P), i / SK + (minz - P)
+    if any(math.hypot(x - t_[0], z - t_[1]) < 380 for t_ in towns): continue
+    towns.append((x, z, rng.uniform(70, 190)))
+def opx(x, z): return int(round((x - (minx - P)) * SK * 16)), int(round((z - (minz - P)) * SK * 16))
+urb_o = np.zeros((OH, OW), np.float32)
+for x, z, r in towns:                                   # irregular towns: a cluster of overlapping blobs
+    for _ in range(int(rng.integers(5, 10))):
+        a_ = rng.uniform(0, 2 * math.pi); r_ = r * rng.uniform(0, .85)
+        cv2.circle(urb_o, opx(x + math.cos(a_) * r_, z + math.sin(a_) * r_), int(r * rng.uniform(.25, .55) * SK * 16), 1.0, -1, cv2.LINE_AA, 4)
+urb_o = np.clip(cv2.GaussianBlur(urb_o, (0, 0), 14 * SK) * (.75 + .8 * (onoise(80, 3) - .5)), 0, 1) * outer_only
+# towns are painted with a real tile of Navi Mumbai's city texture, not a flat grey
+ub = cv2.resize(u.astype(np.float32), (sw_, sh_), interpolation=cv2.INTER_AREA)
+T_ = 192
+win = cv2.boxFilter(ub, -1, (T_, T_))
+cy_, cx_ = np.unravel_index(np.argmax(win[T_ // 2:-T_ // 2, T_ // 2:-T_ // 2]), win[T_ // 2:-T_ // 2, T_ // 2:-T_ // 2].shape)
+tile = small_img[cy_:cy_ + T_, cx_:cx_ + T_].astype(np.float32)
+tile = np.concatenate([tile, tile[:, ::-1]], 1); tile = np.concatenate([tile, tile[::-1]], 0)       # mirror so it tiles seamlessly
+cityc = np.tile(tile, (OH // tile.shape[0] + 1, OW // tile.shape[1] + 1, 1))[:OH, :OW]
+oimg = mix(oimg, cityc, ss(.3, .55, urb_o))
+# outer roads: each town to its two nearest towns, and the nearest few to the map's edge roads
+oroads = []
+ta = np.array([(t_[0], t_[1]) for t_ in towns])
+for a_i, (x, z, r) in enumerate(towns):
+    dd_ = np.hypot(ta[:, 0] - x, ta[:, 1] - z); dd_[a_i] = 1e9
+    for b_i in np.argsort(dd_)[:2]:
+        if a_i < b_i and dd_[b_i] < 1500: oroads.append(curve((x, z), tuple(ta[b_i]), rng.uniform(-.12, .12)))
+edge_roads = [p_ for kk in ("motorway", "trunk", "primary") for l in d["roads"].get(kk, []) for p_ in (l[0], l[-1])
+              if min(p_[0] - minx, maxx - p_[0], p_[1] - minz, maxz - p_[1]) < 6]
+used = {}
+for p_ in edge_roads:
+    dd_ = np.hypot(ta[:, 0] - p_[0], ta[:, 1] - p_[1]); b_i = int(np.argmin(dd_))
+    if dd_[b_i] < 1000 and used.get(b_i, 0) < 2 and not any(math.hypot(p_[0] - q_[0], p_[1] - q_[1]) < 120 for q_ in used.get(("p", b_i), [])):
+        used[b_i] = used.get(b_i, 0) + 1; used.setdefault(("p", b_i), []).append(p_)
+        oroads.append(curve(tuple(p_), tuple(ta[b_i]), rng.uniform(-.1, .1)))
+omask = np.zeros((OH, OW), np.uint8)
+for l in oroads:
+    cv2.polylines(omask, [np.array([opx(x, z) for x, z in l], np.int32)], False, 255, max(2, int(6 * SK)), cv2.LINE_AA, 4)
+oimg = mix(oimg, C("#F2EDE1"), (omask > 0).astype(np.float32) * land_o * (1 - inner))
+# tree canopies and building speckle, so the far country stays crisp
+canop = (rng.random((OH, OW)) < .06) & land_o & ~inner & (urb_o < .3)
+oimg = mix(oimg, C("#56713F"), canop.astype(np.float32) * .7)
+specks = (rng.random((OH, OW)) < .22) & (urb_o > .45)
+oimg = mix(oimg, C("#A9A49C"), specks.astype(np.float32) * .6)
+# a short blend across the seam so the map's own edge carries on outwards
+rep_ = cv2.copyMakeBorder(small_img, pp, pp, pp, pp, cv2.BORDER_REPLICATE).astype(np.float32)
+rep_ok = land_o == (cv2.copyMakeBorder(small_m, pp, pp, pp, pp, cv2.BORDER_REPLICATE) > 127)
+oimg = mix(oimg, rep_, (1 - ss(0, 50 * SK, dout)) * rep_ok)
 oimg[pp:pp + sh_, pp:pp + sw_] = small_img
-# a soft blend across the seam
-seam = ss(0, 25, dout) * (1 - inner)
 oimg = np.clip(oimg, 0, 255).astype(np.uint8)
 om = (land_o * 255).astype(np.uint8)
-om = cv2.GaussianBlur(om, (0, 0), 1.0)
-oimg = cv2.resize(oimg, (2048, int(2048 * OH / OW)), interpolation=cv2.INTER_AREA)
-om = cv2.resize(om, (1024, int(1024 * OH / OW)), interpolation=cv2.INTER_AREA)
-cv2.imwrite("assets/map-outer.jpg", cv2.cvtColor(oimg, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 80, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+FW = 3072
+oimg = cv2.resize(oimg, (FW, int(FW * OH / OW)), interpolation=cv2.INTER_AREA)
+om = cv2.resize(om, (1536, int(1536 * OH / OW)), interpolation=cv2.INTER_AREA)
+cv2.imwrite("assets/map-outer.jpg", cv2.cvtColor(oimg, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 74, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 cv2.imwrite("assets/map-outer-mask.png", om)
+# 3D: buildings in the outer towns, and trees in outer forests near the map
+for x, z, r in towns:
+    for _ in range(int(r * 1.6)):
+        a_ = rng.uniform(0, 2 * math.pi); r_ = r * math.sqrt(rng.random()) * .9
+        hx, hz = x + math.cos(a_) * r_, z + math.sin(a_) * r_
+        bl.append([hx, hz, rng.uniform(3, 6), rng.uniform(3, 5.5), rng.uniform(1, 4.5) if rng.random() > .2 else rng.uniform(4.5, 9), rng.uniform(0, 3.14)])
+ys, xs = np.nonzero(forest_o & outer_only & (dout < 900 * SK) & (rng.random((OH, OW)) < .012))
+for i, j in zip(ys, xs):
+    tr.append([round(j / SK + (minx - P), 1), round(i / SK + (minz - P), 1), round(rng.uniform(2.4, 4.6), 1), 3])
+lroads += oroads
+d["lroads"] = lroads
 d["outer"] = {"min": [round(minx - P, 2), round(minz - P, 2)], "size": [round(TW / S + 2 * P, 2), round(TH / S + 2 * P, 2)]}
 
 d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}

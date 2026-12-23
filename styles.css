@@ -637,3 +637,9 @@ html.lenis,html.lenis body{height:auto}
 [data-email]{overflow-wrap:normal;word-break:normal}
 .hero-top,.hero .stats{position:relative;z-index:2}
 .cloud-fly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* header: the YouTube icon sits beside the menu button when the nav collapses */
+@media(max-width:1080px){.site-head .yt-link{margin-left:auto}.site-head .menu-btn{margin-left:6px;border-radius:12px}}
+/* hero top: eyebrow across the row, the intro framed by a gold rule */
+.hero-top .ht-r{border-left:1px solid rgba(168,132,64,.55);padding-left:clamp(20px,2.4vw,36px);padding-bottom:6px}
+.hero-top .ht-r .acts{gap:12px 22px}
+@media(max-width:900px){.hero-top .ht-r{border-left:0;padding-left:0;border-top:1px solid rgba(168,132,64,.45);padding-top:18px}}

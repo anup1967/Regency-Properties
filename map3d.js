@@ -92,6 +92,7 @@ async function start() {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
+  const gy = (x, z) => (x < minX || x > maxX || z < minZ || z > maxZ ? 1.2 : 2.2);   // ground height
   const setUV = (g) => {                       // map world x/z onto the texture
     const p = g.attributes.position, uv = new Float32Array(p.count * 2);
     for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - minX) / TX; uv[i * 2 + 1] = 1 - (p.getZ(i) - minZ) / TZ; }
@@ -120,9 +121,12 @@ async function start() {
         bool inside = uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.;
         if (uHasTex > .5 && inside) base = texture2D(uTex, vec2(uv.x, 1.-uv.y)).rgb;
         else if (uHasOuter > .5) {          // beyond the mapped area: land and sea carry on, clamped at the far edge
-          vec2 ou = clamp((vW.xz - uOMin) / uOSize, .001, .999);
+          vec2 ou0 = (vW.xz - uOMin) / uOSize, ou = clamp(ou0, .001, .999);
           base = texture2D(uOuter, vec2(ou.x, 1.-ou.y)).rgb;
           land = smoothstep(.35, .65, texture2D(uOMask, vec2(ou.x, 1.-ou.y)).r);
+          // past the far edge, settle into plain country or open sea instead of stretched edge pixels
+          float past = smoothstep(-.035, 0., max(max(-ou0.x, ou0.x - 1.), max(-ou0.y, ou0.y - 1.)));
+          base = mix(base, mix(uDeep, vec3(.70, .74, .55), land), past);
         }
         float e = 1.5, h = wave(vW.xz) * (1. - land);
         vec3 N = normalize(vec3(-(wave(vW.xz+vec2(e,0.))*(1.-land)-h)*1.6, 1., -(wave(vW.xz+vec2(0.,e))*(1.-land)-h)*1.6));
@@ -220,7 +224,7 @@ async function start() {
     const glass = ["#A9BAC6", "#B9C7CF", "#C9D1D4", "#9DAFBC", "#D2D5D3"].map((c) => new THREE.Color(c));
     const tint = new THREE.Color();
     list.forEach(([x, z, w, dd, h, r], i) => {
-      q.setFromAxisAngle(up, r); m4b.compose(v3.set(x, 2.2, z), q, sc.set(w, h, dd));
+      q.setFromAxisAngle(up, r); m4b.compose(v3.set(x, gy(x, z), z), q, sc.set(w, h, dd));
       bm.setMatrixAt(i, m4b);
       const g = h > 8.5 && i % 3 === 0;   // a few glass towers; most societies are painted
       tint.copy((g ? glass : pal)[(i * 7) % (g ? glass.length : pal.length)]).multiplyScalar(.95 + (i % 11) / 110);
@@ -234,8 +238,8 @@ async function start() {
       const roof = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: "#C9C6C0", roughness: .7 }), towers.length);
       towers.forEach(([x, z, w, dd, h, r], i) => {
         q.setFromAxisAngle(up, r);
-        m4b.compose(v3.set(x, 2.2, z), q, sc.set(w * 1.5, .75, dd * 1.4)); pod.setMatrixAt(i, m4b);
-        m4b.compose(v3.set(x + .2, 2.2 + h, z), q, sc.set(w * .38, .5, dd * .32)); roof.setMatrixAt(i, m4b);
+        m4b.compose(v3.set(x, gy(x, z), z), q, sc.set(w * 1.5, .75, dd * 1.4)); pod.setMatrixAt(i, m4b);
+        m4b.compose(v3.set(x + .2, gy(x, z) + h, z), q, sc.set(w * .38, .5, dd * .32)); roof.setMatrixAt(i, m4b);
       });
       pod.receiveShadow = true; pod.castShadow = true; roof.castShadow = true; scene.add(pod, roof);
     }
@@ -248,14 +252,14 @@ async function start() {
   } catch (e) {}
   if (tlist && tlist.length) {
     const tg = new THREE.IcosahedronGeometry(1, 0);
-    const list = small ? tlist.filter((_, i) => i % 2 === 0) : tlist;
+    const list = small ? tlist.filter((_, i) => i % 3 === 0) : tlist;
     const tm = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), list.length);
-    const mang = [new THREE.Color("#4C6B3B"), new THREE.Color("#567548")], grove = [new THREE.Color("#6E8C4C"), new THREE.Color("#7F9957"), new THREE.Color("#627F45")], street = [new THREE.Color("#7FA055"), new THREE.Color("#8EAE5E")];
+    const mang = [new THREE.Color("#4C6B3B"), new THREE.Color("#567548")], grove = [new THREE.Color("#6E8C4C"), new THREE.Color("#7F9957"), new THREE.Color("#627F45")], street = [new THREE.Color("#7FA055"), new THREE.Color("#8EAE5E")], jungle = [new THREE.Color("#3F5E30"), new THREE.Color("#4A6B37"), new THREE.Color("#55763E")];
     list.forEach(([x, z, r, m], i) => {
-      q.setFromAxisAngle(up, i * 1.7); m4b.compose(v3.set(x, 2.2 + r * .5, z), q, sc.set(r, r * (m === 1 ? .55 : .9), r));
-      tm.setMatrixAt(i, m4b); tm.setColorAt(i, m === 1 ? mang[i % 2] : m === 2 ? street[i % 2] : grove[i % 3]);
+      q.setFromAxisAngle(up, i * 1.7); m4b.compose(v3.set(x, gy(x, z) + r * .5, z), q, sc.set(r, r * (m === 1 ? .55 : m === 3 ? 1.05 : .9), r));
+      tm.setMatrixAt(i, m4b); tm.setColorAt(i, m === 1 ? mang[i % 2] : m === 2 ? street[i % 2] : m === 3 ? jungle[i % 3] : grove[i % 3]);
     });
-    tm.castShadow = true; scene.add(tm);
+    tm.castShadow = false; scene.add(tm);          // too many to cast real-time shadows; their shade is baked into the ground
   }
 
   /* ---------- roads, rail, runway ---------- */
@@ -366,6 +370,123 @@ async function start() {
     return [a[0] + dx * f - dz / n * c.side, a[1] + dz * f + dx / n * c.side, hd];
   };
 
+  /* ---------- local roads and farm tracks linking villages, and the roads beyond the mapped area ---------- */
+  if (data.lroads && data.lroads.length) {
+    const ins = data.lroads.filter((l) => l.every(([x, z]) => gy(x, z) > 2)), out = data.lroads.filter((l) => !l.every(([x, z]) => gy(x, z) > 2));
+    if (ins.length) scene.add(new THREE.Mesh(ribbons(ins, 2.2, 2.44), new THREE.MeshBasicMaterial({ color: "#EFE9DA", side: THREE.DoubleSide })));
+    if (out.length) scene.add(new THREE.Mesh(ribbons(out, 5, 1.35), new THREE.MeshBasicMaterial({ color: "#F1ECDF", side: THREE.DoubleSide })));
+  }
+
+  /* ---------- Navi Mumbai International Airport: terminal, apron, tower, hangars and parked aircraft ---------- */
+  const AP = data.airport;
+  const buildAirport = () => {
+    if (!AP) return;
+    const [acx, acz] = AP.c, [ux, uz] = AP.u, [nx, nz] = AP.n;
+    const at = (a, b) => [acx + ux * a + nx * b, acz + uz * a + nz * b];
+    const ang = Math.atan2(-uz, ux);                          // local x runs along the runway
+    const grp = new THREE.Group(); grp.position.set(acx, 2.2, acz); grp.rotation.y = ang; scene.add(grp);
+    // in the group's frame: x = along the runway, z = -n (north is local -z when n points north)
+    const L = (a, b) => [a, -b];
+    const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
+    const put = (geo, m, a, y, b, cast = true) => { const me = new THREE.Mesh(geo, m); const [lx, lz] = L(a, b); me.position.set(lx, y, lz); me.castShadow = cast; me.receiveShadow = true; grp.add(me); return me; };
+    // terminal: glass hall under a white lotus-petal roof
+    put(new THREE.BoxGeometry(150, 3.2, 18), mat("#8FA8B5", { metalness: .3, roughness: .25 }), 0, 1.6, 84);
+    const roof = new THREE.CylinderGeometry(10, 10, 154, 32, 1, false, 0, Math.PI); roof.rotateZ(Math.PI / 2); roof.scale(1, .32, 1.1);
+    put(roof, mat("#F5F3EE"), 0, 3.2, 84);
+    [-52, 0, 52].forEach((a) => { const p = new THREE.SphereGeometry(16, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2); p.scale(1, .3, .75); put(p, mat("#FBFAF6"), a, 3.4, 84); });
+    put(new THREE.BoxGeometry(150, .3, 22), mat("#BDB7AC"), 0, .2, 98, false);           // forecourt
+    // jet bridges and parked aircraft at the gates
+    for (let i = 0; i < 6; i++) {
+      const a = -62 + i * 25;
+      put(new THREE.BoxGeometry(1.6, 1.4, 9), mat("#D9D6CF"), a, 2.2, 70);
+      const pl = makePlane(); pl.scale.setScalar(.42); grp.add(pl);
+      const [lx, lz] = L(a, 58); pl.position.set(lx, .9, lz); pl.rotation.y = -Math.PI / 2;   // nose towards the terminal
+      pl.userData.strobes.forEach((m) => (m.visible = false));
+    }
+    // control tower
+    put(new THREE.CylinderGeometry(1.5, 2.2, 24, 16), mat("#EDEAE3"), 92, 12, 70);
+    put(new THREE.CylinderGeometry(3.8, 3, 3.2, 16), mat("#3E5866", { metalness: .4, roughness: .2 }), 92, 25.6, 70);
+    put(new THREE.CylinderGeometry(4.2, 4.2, .6, 16), mat("#F5F3EE"), 92, 27.5, 70);
+    // hangars with curved roofs
+    [-130, -112, -94].forEach((a) => {
+      put(new THREE.BoxGeometry(15, 3, 13), mat("#C9CED2"), a, 1.5, 58);
+      const hr = new THREE.CylinderGeometry(7.5, 7.5, 13, 20, 1, false, 0, Math.PI); hr.rotateX(Math.PI / 2); hr.rotateZ(Math.PI / 2); hr.scale(1, .45, 1);
+      put(hr, mat("#AEB7BE", { metalness: .5, roughness: .4 }), a, 3, 58);
+    });
+    // apron floodlight masts
+    [-80, -20, 40, 100].forEach((a) => { put(new THREE.CylinderGeometry(.2, .25, 9, 6), mat("#9A9A9A"), a, 4.5, 40); const lmp = new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), new THREE.MeshBasicMaterial({ color: "#FFF1CC", toneMapped: false })); const [lx, lz] = L(a, 40); lmp.position.set(lx, 9.2, lz); grp.add(lmp); });
+  };
+
+  /* ---------- ships in the harbour ---------- */
+  const shipObjs = [];
+  if (data.ships && !reduce) {
+    const vbox = (w, h, d2, x, y, z, col) => { const g = new THREE.BoxGeometry(w, h, d2); g.translate(x, y, z); const c = new THREE.Color(col), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
+    const hull = (len, beam, h, col, deck) => {
+      const sh = new THREE.Shape([[-len / 2, -beam / 2], [len * .3, -beam / 2], [len / 2, 0], [len * .3, beam / 2], [-len / 2, beam / 2]].map(([a, b]) => new THREE.Vector2(a, b)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+      g.deleteAttribute("uv"); const c = new THREE.Color(col), c2 = new THREE.Color(deck), p = g.attributes.position, a = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) { const cc = p.getY(i) > h - .01 ? c2 : c; a.set([cc.r, cc.g, cc.b], i * 3); }
+      g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g;
+    };
+    const strip = (g) => { g.deleteAttribute("uv"); return g; };
+    const CC = ["#B5442F", "#2E5E8C", "#D9A441", "#3E7D4F", "#8C8C8C", "#C76E2A", "#5B6C8F"];
+    const build = (kind, seed) => {
+      const parts = [];
+      if (kind === "container") {
+        parts.push(hull(30, 5.4, 2.2, "#2F3A48", "#8A3A2C"));
+        for (let r = 0; r < 7; r++) for (let st = 0; st < 2; st++) parts.push(strip(vbox(2.6, .9, 4.6, -7 + r * 2.9, 2.65 + st * .92, 0, CC[(r * 3 + st + seed) % CC.length])));
+        parts.push(strip(vbox(3, 4, 4.4, -12, 4.2, 0, "#F3F1EC")));
+      } else if (kind === "tanker") {
+        parts.push(hull(32, 5.8, 2.4, "#7A2A22", "#6E6A5E"));
+        parts.push(strip(vbox(18, .5, 2.6, 2, 2.65, 0, "#8E8A7C")));
+        parts.push(strip(vbox(3.4, 4.2, 4.8, -12.5, 4.5, 0, "#F3F1EC")));
+      } else if (kind === "ferry") {
+        parts.push(hull(18, 5, 2, "#F4F2EE", "#E8E4DC"));
+        parts.push(strip(vbox(12, 1.6, 4.4, -1, 2.8, 0, "#F7F6F2")), strip(vbox(12.1, .5, 4.5, -1, 2.6, 0, "#4C6D86")), strip(vbox(8, 1.4, 3.8, -2, 4.3, 0, "#F7F6F2")), strip(vbox(18.1, .35, 5.05, 0, 1.4, 0, "#7A2A22")));
+      } else {
+        parts.push(hull(7, 2.4, 1.1, "#FAFAF8", "#E9E3D6"));
+        parts.push(strip(vbox(2.4, 1, 1.8, -.8, 1.6, 0, "#FAFAF8")));
+      }
+      const g = mergeGeometries(parts.map((x) => x.index ? x.toNonIndexed() : x));
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 })); m.castShadow = true;
+      const len = kind === "boat" ? 7 : kind === "ferry" ? 18 : 31;
+      const wakeShape = new THREE.Shape([new THREE.Vector2(-len / 2, 0), new THREE.Vector2(-len / 2 - len * 1.4, -len * .18), new THREE.Vector2(-len / 2 - len * 1.4, len * .18)]);
+      const wake = new THREE.Mesh(new THREE.ShapeGeometry(wakeShape), new THREE.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: .2, depthWrite: false }));
+      wake.rotation.x = -Math.PI / 2; wake.position.y = .35;
+      const gr = new THREE.Group(); gr.add(m, wake); gr.userData.wake = wake; return gr;
+    };
+    data.ships.forEach(([x, z, a, L, kind], i) => {
+      const g = build(kind, i); scene.add(g);
+      shipObjs.push({ g, x, z, a, L, v: kind === "boat" ? 7 : kind === "ferry" ? 5 : 2.6, ph: i * 1.7 });
+    });
+  }
+
+  /* ---------- a helicopter crosses the city once every two minutes ---------- */
+  const heli = new THREE.Group();
+  {
+    const hm = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .45, ...o });
+    const add = (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; heli.add(me); return me; };
+    const body = new THREE.SphereGeometry(2.2, 20, 14); body.scale(1.9, 1, 1); add(body, hm("#7A2A22"), 0, 0, 0);
+    const glass = new THREE.SphereGeometry(1.6, 16, 12); glass.scale(1.2, .9, 1.05); add(glass, hm("#2E4250", { metalness: .5, roughness: .15 }), 2.3, .4, 0);
+    const boom = new THREE.CylinderGeometry(.35, .6, 9, 10); boom.rotateZ(Math.PI / 2); add(boom, hm("#F2EFEA"), -7.5, .5, 0);
+    add(new THREE.BoxGeometry(1.8, 2.6, .25), hm("#7A2A22"), -11.6, 1.6, 0);
+    [-1.3, 1.3].forEach((z) => { add(new THREE.BoxGeometry(6, .2, .25), hm("#3A3A3A"), 0, -2.6, z); add(new THREE.BoxGeometry(.2, 1.6, .2), hm("#3A3A3A"), 1.5, -1.8, z); add(new THREE.BoxGeometry(.2, 1.6, .2), hm("#3A3A3A"), -1.5, -1.8, z); });
+    const rotor = new THREE.Group(); rotor.position.set(0, 2.5, 0);
+    [0, Math.PI / 2].forEach((r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(22, .12, .8), hm("#2B2B2B")); b.rotation.y = r; rotor.add(b); });
+    heli.add(rotor); heli.userData.rotor = rotor;
+    const tr2 = new THREE.Group(); tr2.position.set(-11.6, 1.8, .4);
+    [0, Math.PI / 2].forEach((r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, .5, .08), hm("#2B2B2B")); b.rotation.z = r; tr2.add(b); });
+    heli.add(tr2); heli.userData.tail = tr2;
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), new THREE.MeshBasicMaterial({ color: "#FF3B30", toneMapped: false })); beacon.position.set(0, -1.4, 0); heli.add(beacon); heli.userData.beacon = beacon;
+    heli.scale.setScalar(1.4); heli.visible = false; scene.add(heli);
+  }
+  let heliPath = null;
+  const HELI_PERIOD = 120, HELI_START = 6, HELI_DUR = 36;
+
+  /* ---------- floating clouds over the city ---------- */
+  const puffMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: .88 });
+  const lowClouds = [];
+
   /* ---------- the route from Atal Setu to Ulwe, drawn on scroll ---------- */
   const routeCurve = new THREE.CatmullRomCurve3(data.route.map(([x, z]) => new THREE.Vector3(x, 5, z)), false, "catmullrom", .2);
   const routeGeo = new THREE.TubeGeometry(routeCurve, 320, 1.8, 8, false);
@@ -411,6 +532,11 @@ async function start() {
     scene.add(g); return g;
   }
   const plane = makePlane(), plane2 = makePlane();
+  buildAirport();
+  heliPath = new THREE.CatmullRomCurve3([
+    [1700, 210, -950], [800, 180, -560], [250, 160, -200], [px + 70, 140, pz + 50], [px - 60, 140, pz + 120], [-260, 160, 160], [-950, 180, -120], [-1800, 210, -560],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, "catmullrom", .4);
+
   const approachStart = rA.clone().addScaledVector(dir, -1400).setY(260);
 
   /* ---------- clouds: a soft layer the camera descends through on arrival and rises back into at the end ---------- */
@@ -428,7 +554,15 @@ async function start() {
     g.globalCompositeOperation = "source-atop"; g.fillStyle = sh; g.fillRect(0, 0, 512, 512);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-    // fly-through cloud layer drawn in screen space: puffs rush past as the camera descends, and gather again as it climbs
+    puffMat.map = cloudTex; puffMat.needsUpdate = true;
+  for (let i = 0, n = small ? 22 : 40; i < n; i++) {
+    const sp = new THREE.Sprite(puffMat), sz = 220 + Math.random() * 380;
+    sp.scale.set(sz, sz * .62, 1);
+    const a = Math.random() * Math.PI * 2, r = 300 + Math.sqrt(Math.random()) * 2300;
+    sp.position.set(Math.cos(a) * r, 700 + Math.random() * 600, -300 + Math.sin(a) * r * .9);
+    sp.userData.v = 4 + Math.random() * 6; sp.renderOrder = 8; scene.add(sp); lowClouds.push(sp);
+  }
+  // fly-through cloud layer drawn in screen space: puffs rush past as the camera descends, and gather again as it climbs
   const CLOUD_LO = 2000, CLOUD_HI = 3400;
   const fly = document.createElement("canvas"); fly.className = "cloud-fly"; box.appendChild(fly);
   const fctx = fly.getContext("2d");
@@ -560,6 +694,28 @@ async function start() {
     }
     if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset(innerWidth, innerHeight, ox, oy, innerWidth, innerHeight); else camera.clearViewOffset();
     seaMat.uniforms.uTime.value = reduce ? 0 : t;
+    // floating clouds drift; they fade out when the camera is close to their height so they never block the view
+    for (const sp of lowClouds) {
+      sp.position.x += sp.userData.v * dt; if (sp.position.x > 2800) sp.position.x -= 5600;
+    }
+    puffMat.opacity = .88 * Math.min(1, Math.max(0, (view.py - 900) / 500));
+    // ships sail their lanes, ease to a stop, turn and head back
+    for (const s of shipObjs) {
+      const ph = (t * s.v / s.L) * Math.PI + s.ph, d = s.L * (1 - Math.cos(ph)) / 2, sn = Math.sin(ph);
+      const w = Math.min(1, Math.max(0, (sn + .2) / .4));
+      s.g.position.set(s.x + Math.cos(s.a) * d, .9, s.z + Math.sin(s.a) * d);
+      s.g.rotation.y = -s.a + Math.PI * (1 - w);
+      s.g.userData.wake.material.opacity = .2 * Math.abs(sn);
+    }
+    // helicopter
+    const hp = t - HELI_START, hk = hp > 0 ? (hp % HELI_PERIOD) / HELI_DUR : 2;
+    heli.visible = hk >= 0 && hk <= 1 && !reduce;
+    if (heli.visible) {
+      heliPath.getPointAt(hk, heli.position); heliPath.getTangentAt(hk, tan);
+      heli.rotation.set(0, Math.atan2(-tan.z, tan.x), 0); heli.rotateZ(-.12); heli.rotateX(Math.sin(t * .8) * .03);
+      heli.userData.rotor.rotation.y = t * 28; heli.userData.tail.rotation.z = t * 40;
+      heli.userData.beacon.visible = (t * 1.4) % 1 < .12;
+    }
     const flight = Math.min(1, Math.max(0, (view.py - CLOUD_LO) / (CLOUD_HI - CLOUD_LO)));
     drawClouds(flight, t);
     // at the end of the page, thin the page's ivory veil so the clouds are seen gathering
@@ -601,7 +757,7 @@ async function start() {
     const blink = (t * 1.1) % 1 < .07;
     plane.userData.strobes.forEach((m) => (m.visible = blink)); plane2.userData.strobes.forEach((m) => (m.visible = !blink && (t * 1.1 + .5) % 1 < .07));
     // fog follows altitude so far land fades into the page colour
-    scene.fog.near = view.py * 1.3 + 200; scene.fog.far = view.py * 4 + 2200;
+    scene.fog.near = view.py * 2.2 + 900; scene.fog.far = view.py * 7 + 6000;   // light haze only far away
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
     renderer.render(scene, camera);
     // labels
