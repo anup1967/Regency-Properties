@@ -277,7 +277,7 @@
     }).catch(function () {});
   };
   // if the 3D module never starts (no WebGL, blocked CDN), fall back after a moment
-  setTimeout(function () { if (!document.documentElement.classList.contains("map3d") && !window.map3dPending) window.loadSvgMap(); }, 3500);
+  if (!window.SITE_LITE) setTimeout(function () { if (!document.documentElement.classList.contains("map3d") && !window.map3dPending) window.loadSvgMap(); }, 3500);   // phones use pictures, no background map
 
   /* Journey section: highlight each step and bring the map forward */
   var journey = $("#journey");
