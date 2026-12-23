@@ -399,3 +399,27 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
 .yt .cap{position:absolute;z-index:3;left:22px;bottom:18px;color:#fff;font:600 13px var(--sans);letter-spacing:.02em}
 .yt iframe{z-index:4}
 @media (prefers-reduced-motion:reduce){.yt .play::after{display:none}}
+
+/* =====================================================================
+   21. Background map of Ulwe (illustrative, not to scale)
+   Fixed behind the whole page; app.js pans it, draws the route and
+   reveals place names as you scroll.
+   ===================================================================== */
+.map-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.2}
+.map-bg svg{position:absolute;left:50%;top:0;width:max(118vw,980px);height:auto;transform-origin:50% 0;
+  transform:translate3d(-50%,var(--my,0px),0) scale(var(--ms,1.06)) rotate(var(--mr,0deg));will-change:transform}
+.map-bg .ml{font:italic 500 30px var(--serif);fill:var(--gold-text);opacity:0;transition:opacity 1.2s var(--ease)}
+.map-bg .ml.on{opacity:1}
+.map-bg .ml.big{font-size:72px;fill:var(--burgundy);font-style:normal;letter-spacing:.02em}
+.map-bg .ml.office{font:600 24px var(--sans);fill:var(--burgundy);font-style:normal}
+.map-bg .ml.sea{font-size:34px;fill:var(--muted)}
+.map-bg .pin-ring{transform-box:fill-box;transform-origin:center;animation:pin 2.6s var(--ease) infinite}
+@keyframes pin{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
+.map-note{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* Let the map show through the page */
+.band{background:rgba(242,236,224,.74)}
+.marquee{background:transparent}
+.foot.short{background:rgba(242,236,224,.74)}
+@media(max-width:760px){.map-bg{opacity:.16}.map-bg svg{width:max(170vw,700px)}}
+@media (prefers-reduced-motion:reduce){.map-bg .ml{opacity:1}.map-bg .pin-ring{animation:none}}

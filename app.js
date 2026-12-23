@@ -214,6 +214,30 @@
     addEventListener("scroll", check, { passive: true });
   }
 
+  /* ---------- 6c. Background map: load once, then let scroll drive it ---------- */
+  var mapBox = $("#mapbg"), map = null;
+  if (mapBox) {
+    fetch("assets/ulwe-map.svg").then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      if (!t) return;
+      mapBox.innerHTML = t;
+      var svg = $("svg", mapBox), route = $("#map-route", mapBox);
+      var len = route ? route.getTotalLength() : 0;
+      if (route) { route.style.strokeDasharray = len; route.style.strokeDashoffset = reduce ? 0 : len; }
+      map = { svg: svg, route: route, len: len, labels: $$(".ml[data-at]", mapBox) };
+      if (reduce) map.labels.forEach(function (l) { l.classList.add("on"); });
+      frame();
+    }).catch(function () {});
+  }
+  function driveMap(p, vh) {
+    if (!map || reduce) return;
+    var travel = Math.max(0, map.svg.getBoundingClientRect().height / (parseFloat(getComputedStyle(map.svg).getPropertyValue("--ms")) || 1.06) - vh);
+    map.svg.style.setProperty("--my", (-travel * p * 0.85).toFixed(1) + "px");
+    map.svg.style.setProperty("--ms", (1.06 - p * 0.06).toFixed(4));
+    map.svg.style.setProperty("--mr", ((p - .5) * 2.4).toFixed(3) + "deg");
+    if (map.route) map.route.style.strokeDashoffset = (map.len * (1 - Math.min(1, Math.max(0, (p - .15) / .35)))).toFixed(1);
+    map.labels.forEach(function (l) { l.classList.toggle("on", p + .04 >= parseFloat(l.getAttribute("data-at"))); });
+  }
+
   /* ---------- 7. Scroll choreography (transform and opacity only) ---------- */
   var bar = $(".progress i"), head = $(".site-head:not(.static)");
   var par = $$("[data-par]"), scrub = $$("[data-scrub]");
@@ -251,6 +275,7 @@
     var y = scrollY, vh = innerHeight, h = document.documentElement.scrollHeight - vh;
     if (bar) bar.style.transform = "scaleX(" + (h > 0 ? Math.min(1, y / h) : 0) + ")";
     if (head) head.classList.toggle("solid", y > 40);
+    driveMap(h > 0 ? Math.min(1, y / h) : 0, vh);
     if (reduce) return;
     scrub.forEach(function (s) {
       var r = s.getBoundingClientRect();
