@@ -68,7 +68,7 @@ urban = np.clip((dens - .28) / .5, 0, 1)
 # OSM place points (towns and cities) also mark built-up centres
 seed = np.zeros((TH, TW), np.float32)
 for l in d["labels"]:
-    r = {"city": 190, "town": 120, "home": 150}.get(l["k"])
+    r = {"city": 190, "town": 130, "home": 270}.get(l["k"])
     if r:
         cx, cy = (l["p"][0] - minx) * S, (l["p"][1] - minz) * S
         cv2.circle(seed, (int(cx), int(cy)), int(r * S), 1.0, -1, cv2.LINE_AA)
@@ -140,7 +140,7 @@ for wz in np.arange(minz, maxz, SP):
         if not (0 <= i < TH and 0 <= j < TW): continue
         if not landm[i, j] or airport[i, j] or road_near[i, j] or dsea[i, j] < 10: continue
         uu = u[i, j]
-        if uu < .3 or rng.random() > (uu - .2) * 1.3: continue
+        if uu < .22 or rng.random() > (uu - .12) * 1.3: continue
         if plots[i, j] < .36: continue
         if math.hypot(x, z) < 14: continue           # keep the office pin clear
         t = cluster[i, j] * .7 + uu * .5 + rng.random() * .3
@@ -157,15 +157,42 @@ for wz in np.arange(minz, maxz, SP):
 # ---- trees: mangroves along the coast, groves in green areas ----
 tr = []
 tries = 0
-while len(tr) < 6500 and tries < 900000:
+while len(tr) < 15000 and tries < 2500000:
     tries += 1
     x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
     i, j = int(y), int(x)
     if not landm[i, j] or airport[i, j] or road_near[i, j]: continue
     if u[i, j] > .55 and park[i, j] < .3 and rng.random() > .06: continue
-    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7, park[i, j] * .75, (1 - urban[i, j]) * .012)
+    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7, park[i, j] * .75, (1 - urban[i, j]) * (.05 + .25 * ss(.55, .8, n3[i, j])))
     if rng.random() > p: continue
     tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(1.6, 3.8), 1), 1 if mang[i, j] > .4 else 0])
+
+# ---- villages: small clusters of low houses with gardens across the open countryside ----
+vill = np.zeros((TH, TW), np.float32)
+nv = 0; tries = 0
+while nv < 480 and tries < 300000:
+    tries += 1
+    x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
+    i, j = int(y), int(x)
+    if not landm[i, j] or airport[i, j] or u[i, j] > .2 or dsea[i, j] < 25 or mang[i, j] > .3: continue
+    if (vill[max(0, i - 3):i + 4, max(0, j - 3):j + 4] > 0).any(): continue
+    cx, cz = x / S + minx, y / S + minz
+    if math.hypot(cx, cz) < 40: continue
+    nv += 1
+    R = rng.uniform(10, 24); n_h = int(R * rng.uniform(1.0, 1.7))
+    cv2.circle(vill, (int(x), int(y)), int((R + 4) * S), 1.0, -1, cv2.LINE_AA)
+    rot0 = rng.uniform(0, math.pi)
+    for _ in range(n_h):
+        a_ = rng.uniform(0, 2 * math.pi); r_ = R * math.sqrt(rng.random())
+        hx, hz = cx + math.cos(a_) * r_, cz + math.sin(a_) * r_
+        jj, ii = int((hx - minx) * S), int((hz - minz) * S)
+        if not (0 <= ii < TH and 0 <= jj < TW) or not landm[ii, jj] or road_near[ii, jj]: continue
+        bl.append([hx, hz, rng.uniform(1.8, 3.2), rng.uniform(1.6, 2.8), rng.uniform(.5, 1.5) if rng.random() > .15 else rng.uniform(1.6, 2.6), rot0 + rng.normal(0, .25)])
+    for _ in range(int(R * .9)):                           # garden trees around the houses
+        a_ = rng.uniform(0, 2 * math.pi); r_ = R * (.6 + .6 * rng.random())
+        tr.append([round(cx + math.cos(a_) * r_, 1), round(cz + math.sin(a_) * r_, 1), round(rng.uniform(1.5, 3), 1), 0])
+vill = cv2.GaussianBlur(vill, (0, 0), 3 * S)
+img = np.clip(mix(img.astype(np.float32), C("#D8D1C1"), vill * .55 * landm), 0, 255).astype(np.uint8)
 
 # ---- street trees lining the main roads in town ----
 town_edge = (cv2.dilate(town, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(7 * S) | 1, int(7 * S) | 1))) > 0) & ~(cv2.dilate(allroads, np.ones((3, 3), np.uint8)) > 0)
@@ -173,6 +200,24 @@ ys, xs = np.nonzero(town_edge & landm & (u > .3) & ~airport)
 pick = rng.choice(len(xs), size=min(3500, len(xs)), replace=False) if len(xs) else []
 for k in pick:
     tr.append([round(xs[k] / S + minx, 1), round(ys[k] / S + minz, 1), round(rng.uniform(1.4, 2.4), 1), 2])
+
+# ---- farm-field patchwork and painted tree canopies, so open land reads as countryside from any height ----
+cell = 32                                               # units per field plot
+gw_, gh_ = int(W / cell) + 2, int(D / cell) + 2
+plotv = cv2.resize(rng.random((gh_, gw_)).astype(np.float32), (int(gw_ * cell * S), int(gh_ * cell * S)), interpolation=cv2.INTER_NEAREST)[:TH, :TW]
+plotv = cv2.GaussianBlur(plotv, (0, 0), .8)
+crops = [C("#C9CC93"), C("#B5BF83"), C("#D8CDA0"), C("#A9B878"), C("#CFC79A")]
+fieldc = np.zeros((TH, TW, 3), np.float32)
+for k_, cc in enumerate(crops):
+    m_ = ((plotv >= k_ / len(crops)) & (plotv < (k_ + 1) / len(crops))).astype(np.float32)
+    fieldc += m_[..., None] * cc
+rural = landm * (1 - ss(.15, .4, u)) * (1 - airportw) * (1 - mang) * (1 - vill)
+img = np.clip(mix(img.astype(np.float32), fieldc, rural * .45), 0, 255).astype(np.uint8)
+canopy = np.zeros((TH, TW), np.float32)
+for x, z, r, m in tr:
+    cv2.circle(canopy, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), max(1, int(r * 1.15 * S * 16)), 1.0, -1, cv2.LINE_AA, 4)
+canopy = cv2.GaussianBlur(canopy, (0, 0), .7) * landm
+img = np.clip(mix(img.astype(np.float32), C("#6F8A4E"), canopy * .7), 0, 255).astype(np.uint8)
 
 # ---- contact shadows under buildings and trees, baked into the ground ----
 ao = np.zeros((TH, TW), np.float32)
@@ -184,7 +229,7 @@ for x, z, r, m in tr:
     cv2.circle(ao, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), int(r * 1.3 * S * 16), .6, -1, cv2.LINE_AA, 4)
 ao = np.clip(cv2.GaussianBlur(ao, (0, 0), 2.2 * S), 0, 1) * landm
 img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .38), 0, 255).astype(np.uint8)
-cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 76, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 
 # ---- outer ring: the land and sea carry on past the mapped area (mirrored, softened), so the map never ends in a blank edge ----
 P = 2600                                               # units added on every side
@@ -243,6 +288,11 @@ rng.shuffle(arr)                                     # shuffled, so phones can t
 arr.tofile("assets/bldg.bin")
 d.pop("bldg", None)
 d["bldgCount"] = len(arr)
-d["trees"] = tr
+# trees go to a compact binary file too: int16 x*4, z*4, r*10, kind
+tarr = np.round(np.array([[x * 4, z * 4, r * 10, m] for x, z, r, m in tr])).astype("<i2")
+rng.shuffle(tarr)
+tarr.tofile("assets/trees.bin")
+d.pop("trees", None)
+d["treeCount"] = len(tarr)
 json.dump(d, open(J, "w"), separators=(",", ":"))
 print("texture", TW, TH, "buildings", len(bl), "trees", len(tr))

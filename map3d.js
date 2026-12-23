@@ -241,9 +241,14 @@ async function start() {
     }
   }
   /* ---------- trees: mangroves along the shore, groves inland ---------- */
-  if (data.trees && data.trees.length) {
+  let tlist = data.trees || null;
+  try {
+    const tb = new Int16Array(await (await fetch("assets/trees.bin")).arrayBuffer());
+    tlist = []; for (let o = 0; o < tb.length; o += 4) tlist.push([tb[o] / 4, tb[o + 1] / 4, tb[o + 2] / 10, tb[o + 3]]);
+  } catch (e) {}
+  if (tlist && tlist.length) {
     const tg = new THREE.IcosahedronGeometry(1, 0);
-    const list = small ? data.trees.filter((_, i) => i % 2 === 0) : data.trees;
+    const list = small ? tlist.filter((_, i) => i % 2 === 0) : tlist;
     const tm = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), list.length);
     const mang = [new THREE.Color("#4C6B3B"), new THREE.Color("#567548")], grove = [new THREE.Color("#6E8C4C"), new THREE.Color("#7F9957"), new THREE.Color("#627F45")], street = [new THREE.Color("#7FA055"), new THREE.Color("#8EAE5E")];
     list.forEach(([x, z, r, m], i) => {
