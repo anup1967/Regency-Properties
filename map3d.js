@@ -31,7 +31,7 @@ async function start() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.1;
   box.appendChild(renderer.domElement);
 
   const IVORY = new THREE.Color("#F6F1E6");
@@ -249,6 +249,35 @@ async function start() {
   const cars = new THREE.InstancedMesh(new THREE.SphereGeometry(2.4, 8, 6), new THREE.MeshBasicMaterial({ color: "#FFE7B0" }), CARS);
   scene.add(cars);
 
+  /* ---------- city traffic: head and tail lights moving along the main roads ---------- */
+  const tracks = [];
+  ["motorway", "trunk", "primary"].forEach((k) => (data.roads[k] || []).forEach((l) => {
+    if (l.length < 2) return;
+    const cum = [0];
+    for (let i = 1; i < l.length; i++) cum.push(cum[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+    if (cum[cum.length - 1] > 60) tracks.push({ l, cum, len: cum[cum.length - 1] });
+  }));
+  const totalLen = tracks.reduce((a, t) => a + t.len, 0);
+  const NCAR = reduce ? 0 : small ? 140 : 420;
+  const carsC = [];
+  for (let i = 0; i < NCAR; i++) {               // pick roads in proportion to their length
+    let r = ((i * 0.6180339887) % 1) * totalLen, ti = 0;
+    while (ti < tracks.length - 1 && r > tracks[ti].len) { r -= tracks[ti].len; ti++; }
+    carsC.push({ t: tracks[ti], s: r, v: (8 + (i % 7) * 2) * (i % 2 ? 1 : -1), side: i % 2 ? 1.2 : -1.2 });
+  }
+  const traffic = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, NCAR));
+  const warm = new THREE.Color("#FFE2A8"), red = new THREE.Color("#FF5A4A");
+  carsC.forEach((c, i) => traffic.setColorAt(i, c.v > 0 ? warm : red));
+  traffic.count = NCAR; scene.add(traffic);
+  const posOn = (c, s) => {
+    const { l, cum, len } = c.t; s = ((s % len) + len) % len;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m; else hi = m; }
+    const f = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1), a = l[lo], b = l[hi];
+    const dx = b[0] - a[0], dz = b[1] - a[1], n = Math.hypot(dx, dz) || 1;
+    return [a[0] + dx * f - dz / n * c.side, a[1] + dz * f + dx / n * c.side];
+  };
+
   /* ---------- the route from Atal Setu to Ulwe, drawn on scroll ---------- */
   const routeCurve = new THREE.CatmullRomCurve3(data.route.map(([x, z]) => new THREE.Vector3(x, 5, z)), false, "catmullrom", .2);
   const routeGeo = new THREE.TubeGeometry(routeCurve, 320, 1.8, 8, false);
@@ -266,7 +295,7 @@ async function start() {
   const cone = new THREE.Mesh(new THREE.ConeGeometry(8.2, 38, 32, 1, true), pinMat); cone.rotation.x = Math.PI; cone.position.y = 23;
   const dot = new THREE.Mesh(new THREE.SphereGeometry(3.4, 16, 12), new THREE.MeshBasicMaterial({ color: "#F6F1E6" })); dot.position.set(0, 46, 0);
   pin.add(head, cone, dot);
-  const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(10, 12.5, 48), new THREE.MeshBasicMaterial({ color: "#7A2A22", transparent: true, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = .5; pin.add(r); return r; });
+  const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(10, 12.5, 48), new THREE.MeshBasicMaterial({ color: "#7A2A22", transparent: true, depthTest: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 3; r.renderOrder = 6; pin.add(r); return r; });
   scene.add(pin);
 
   /* ---------- an aircraft on approach to the airport ---------- */
@@ -288,7 +317,7 @@ async function start() {
     return { el, v: new THREE.Vector3(l.p[0], l.k === "home" ? 70 : 6, l.p[1]), k: l.k };
   });
   const office = document.createElement("span"); office.className = "mlab office"; office.textContent = "Regency Properties"; labelLayer.appendChild(office);
-  labels.push({ el: office, v: new THREE.Vector3(px, 92, pz), k: "office" });
+  labels.push({ el: office, v: new THREE.Vector3(px, 74, pz), k: "office" });
 
   /* ---------- camera choreography ---------- */
   const K = {  // position and look-at target (1 unit = 10 m; x east, z south; Ulwe at 0,0)
@@ -296,7 +325,7 @@ async function start() {
     harbour:  [[-1750, 520, 420], [-500, 0, -260]],
     bridge:   [[-620, 240, 160], [40, 0, -120]],
     airport:  [[ 60, 330, 520], [ 120, 0, -200]],
-    office:   [[ px + 260, 300, pz + 470], [ px - 20, 10, pz + (small ? 70 : -40)]],
+    office:   [[ px + 240, 270, pz + 430], [ px - 10, 14, pz - 30]],
     orbit:    [[ 760, 520, 260], [ 80, 0, -220]],
     top:      [[  60, 2600, 700], [  0, 0, -350]],
   };
@@ -305,22 +334,33 @@ async function start() {
   Object.assign(cam, setK("overview"));
 
   const journey = document.getElementById("journey");
+  // three separate camera tracks (before, during and after the journey). Each scroll trigger drives only
+  // its own track, and the render loop follows whichever stage is on screen, so a fast scroll or an
+  // anchor jump can never leave the camera on the wrong stage.
+  const camA = { ...setK("overview"), route: 0, focus: 0, shift: 0 };
+  const camB = { ...setK("harbour"), route: 0, focus: 0, shift: 0 };
+  const camC = { ...setK("office"), route: 1, focus: 1, shift: 1 };
+  let pickCam = () => {};
   if (gsap && ST && !reduce) {
     gsap.registerPlugin(ST);
-    // whole page: slow drift from the overview towards the harbour
-    gsap.timeline({ scrollTrigger: { trigger: document.body, start: "top top", endTrigger: journey || document.body, end: journey ? "top top" : "bottom bottom", scrub: 1.4 } })
-      .to(cam, { ...setK("harbour"), ease: "none" });
+    gsap.timeline({ scrollTrigger: { trigger: document.body, start: "top top", endTrigger: journey || document.body, end: journey ? "top top" : "bottom bottom", scrub: true } })
+      .to(camA, { ...setK("harbour"), ease: "none" });
     if (journey) {
-      const jt = gsap.timeline({ scrollTrigger: { trigger: journey, start: "top top", end: "bottom bottom", scrub: 1.2 } });
-      jt.to(cam, { ...setK("bridge"), shift: 1, duration: 1, ease: "power1.inOut" })
-        .to(cam, { route: 1, duration: 1.6, ease: "none" }, .4)
-        .to(cam, { ...setK("airport"), duration: 1, ease: "power1.inOut" }, 1)
-        .to(cam, { ...setK("office"), focus: 1, duration: 1.2, ease: "power2.inOut" }, 2)
+      gsap.timeline({ scrollTrigger: { trigger: journey, start: "top top", end: "bottom bottom", scrub: true } })
+        .to(camB, { ...setK("bridge"), shift: 1, duration: 1, ease: "power1.inOut" })
+        .to(camB, { route: 1, duration: 1.6, ease: "none" }, .4)
+        .to(camB, { ...setK("airport"), duration: 1, ease: "power1.inOut" }, 1)
+        .to(camB, { ...setK("office"), focus: 1, duration: 1.2, ease: "power2.inOut" }, 2)
         .to({}, { duration: .6 });
-      gsap.timeline({ scrollTrigger: { trigger: journey, start: "bottom bottom", endTrigger: document.body, end: "bottom bottom", scrub: 1.4 } })
-        .fromTo(cam, { ...setK("office"), shift: 1 }, { ...setK("orbit"), shift: 0, ease: "power1.inOut", immediateRender: false })
-        .to(cam, { ...setK("top"), ease: "power1.inOut" });
-    }
+      gsap.timeline({ scrollTrigger: { trigger: journey, start: "bottom bottom", endTrigger: document.body, end: "bottom bottom", scrub: true } })
+        .to(camC, { ...setK("orbit"), shift: 0, ease: "power1.inOut" })
+        .to(camC, { ...setK("top"), focus: 0, ease: "power1.inOut" });
+      pickCam = () => {
+        const r = journey.getBoundingClientRect();
+        Object.assign(cam, r.top > 0 ? camA : r.bottom > innerHeight + 1 ? camB : camC);
+      };
+    } else pickCam = () => Object.assign(cam, camA);
+    pickCam();
   } else {
     Object.assign(cam, setK(reduce ? "airport" : "overview")); cam.route = 1; cam.focus = 1;
   }
@@ -331,6 +371,8 @@ async function start() {
   const rA6 = rA.clone().setY(6), rB6 = rB.clone().setY(6);
   // the camera eases towards the scroll position instead of jumping, so motion stays fluid
   const view = Object.assign({}, cam);
+  const jcard = document.querySelector(".journey-card"), shead = document.querySelector(".site-head");
+  let cardR = { right: 0, top: innerHeight }, headB = 0, frameNo = 0;
   const KEYS = ["px", "py", "pz", "tx", "ty", "tz", "route", "focus", "shift"];
   // adaptive resolution: drop pixel density on slow devices, restore it when there is headroom
   const DPR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
@@ -345,13 +387,22 @@ async function start() {
       const next = ft > 24 ? Math.max(1, dpr - .25) : ft < 15 ? Math.min(DPR_MAX, dpr + .25) : dpr;
       if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); }
     }
-    const k = reduce ? 1 : 1 - Math.exp(-dt * 4.5);
+    pickCam();
+    const k = reduce ? 1 : 1 - Math.exp(-dt * 3.2);
     for (const key of KEYS) view[key] += (cam[key] - view[key]) * k;
     camera.position.set(view.px, view.py, view.pz);
     camera.lookAt(look.set(view.tx, view.ty, view.tz));
     // on wide screens, move the subject to the right of the journey card
-    const sh = innerWidth > 900 ? view.shift * innerWidth * .2 : 0;
-    if (sh > .5) camera.setViewOffset(innerWidth, innerHeight, -sh, 0, innerWidth, innerHeight); else camera.clearViewOffset();
+    let ox = 0, oy = 0;
+    if (view.shift > .01 && jcard) {
+      if (!(frameNo++ % 15)) { cardR = jcard.getBoundingClientRect(); headB = shead ? shead.getBoundingClientRect().bottom : 0; }
+      const fw = innerWidth, fh = innerHeight;
+      const freeR = fw - cardR.right, freeTop = cardR.top - headB;
+      if (freeR >= 280) ox = -(((cardR.right + fw) / 2) - fw / 2);                 // centre in the space right of the card
+      else if (freeTop >= 200) oy = (fh / 2) - ((headB + cardR.top) / 2);          // or in the space above it (phones)
+      ox *= view.shift; oy *= view.shift;
+    }
+    if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset(innerWidth, innerHeight, ox, oy, innerWidth, innerHeight); else camera.clearViewOffset();
     seaMat.uniforms.uTime.value = reduce ? 0 : t;
     routeGeo.setDrawRange(0, Math.floor(routeCount * Math.min(1, view.route) / 6) * 6);
     // traffic along Atal Setu
@@ -360,6 +411,11 @@ async function start() {
       const p = atalCurve.getPointAt(u); m4.makeTranslation(p.x + (i % 2 ? 1.8 : -1.8), 16.5, p.z); cars.setMatrixAt(i, m4);
     }
     cars.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < NCAR; i++) {
+      const c = carsC[i], [x, z] = posOn(c, c.s + c.v * t);
+      m4.makeTranslation(x, 3.4, z); traffic.setMatrixAt(i, m4);
+    }
+    if (NCAR) traffic.instanceMatrix.needsUpdate = true;
     // pin pulse and gentle bob
     head.position.y = 46 + (reduce ? 0 : Math.sin(t * 2) * 2);
     rings.forEach((r, i) => { const k = reduce ? .3 : ((t * .45 + i / 3) % 1); r.scale.setScalar(1 + k * 4); r.material.opacity = (1 - k) * .7; });
@@ -369,7 +425,7 @@ async function start() {
     else { plane.position.lerpVectors(rA6, rB6, (c - .75) / .25 * .8); }
     plane.lookAt(fwd.copy(plane.position).add(dir)); plane.rotateY(-Math.PI / 2);
     // fog follows altitude so far land fades into the page colour
-    scene.fog.near = view.py * .9; scene.fog.far = view.py * 3.4 + 1200;
+    scene.fog.near = view.py * 1.4 + 200; scene.fog.far = view.py * 5 + 1800;
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
     renderer.render(scene, camera);
     // labels
@@ -380,6 +436,7 @@ async function start() {
       const dist = camera.position.distanceTo(l.v);
       let op = on ? Math.max(0, Math.min(1, 1.6 - dist / 2600)) : 0;
       if (l.k === "office") op = on ? view.focus : 0;
+      if (l.k === "home") op *= 1 - view.focus;          // the office tag takes over close up
       const os = op.toFixed(2); if (l.os !== os) { l.el.style.opacity = os; l.os = os; }
       if (op > 0) {
         let sx = (tmp.x + 1) / 2 * w;

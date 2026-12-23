@@ -490,3 +490,11 @@ main .btn,main .btn *{text-shadow:none}
 html.smooth{scroll-behavior:auto}
 html.lenis,html.lenis body{height:auto}
 .lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
+/* tablets held upright: dock the journey card at the bottom like phones, so the map has the top half */
+@media (min-width:761px) and (max-width:1100px) and (orientation:portrait){
+  .journey-stick{align-items:flex-end;padding-bottom:40px}
+  .journey-card{margin-top:0;width:min(560px,100%)}
+  .js .jstep:not(.on){display:none}
+  .journey-card .label.orn{display:none}
+  .journey-card h2{font-size:30px;margin-bottom:0}
+}
