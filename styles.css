@@ -643,3 +643,12 @@ html.lenis,html.lenis body{height:auto}
 .hero-top .ht-r{border-left:1px solid rgba(168,132,64,.55);padding-left:clamp(20px,2.4vw,36px);padding-bottom:6px}
 .hero-top .ht-r .acts{gap:12px 22px}
 @media(max-width:900px){.hero-top .ht-r{border-left:0;padding-left:0;border-top:1px solid rgba(168,132,64,.45);padding-top:18px}}
+/* touch screens: no live glass blur over the moving map (it is very costly on phones); slightly more solid panels instead */
+@media (hover:none),(max-width:760px){
+  *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .site-head>.wrap{background:rgba(255,255,255,.9)}
+  .hw-chip,.hero-window .finder-tabs{background:rgba(255,255,255,.95)}
+  .journey-card{background:rgba(248,245,238,.97)}
+}
+/* until the 3D map paints its first frame, the hero window shows a soft sky */
+html:not(.map3d-ready) .hero-window{background:radial-gradient(ellipse at 30% 30%,#fff 0%,#EEF2F2 45%,#DCE6EA 100%)}

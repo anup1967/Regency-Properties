@@ -12,21 +12,33 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = document.getElementById("mapbg");
 const gsap = window.gsap, ST = window.ScrollTrigger;
 
-function fail() { document.documentElement.classList.remove("map3d"); window.loadSvgMap && window.loadSvgMap(); }
+window.map3dPending = true;      // tells app.js not to load the flat fallback map while this one is getting ready
+function fail() { window.map3dPending = false; document.documentElement.classList.remove("map3d"); window.loadSvgMap && window.loadSvgMap(); }
+
+// let the page finish loading and settle before the map starts its heavy work
+const afterLoad = () => new Promise((r) => (document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })));
+const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 700 }) : setTimeout(r, 120)));
+const tick = () => new Promise((r) => setTimeout(r, 0));          // yield to the browser between build steps
 
 async function start() {
   if (!box) return;
+  const phone = innerWidth < 760 || matchMedia("(hover: none)").matches;
+  if (phone) { await afterLoad(); await idle(); }
   const test = document.createElement("canvas");
   if (!(test.getContext("webgl2") || test.getContext("webgl"))) return fail();
   let data;
+  const small = innerWidth < 760;
+  // start every download at once
+  const sfx = small ? "-m" : "";
+  const pBld = fetch("assets/bldg" + sfx + ".bin").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  const pTrees = fetch("assets/trees" + sfx + ".bin").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   try { data = await (await fetch("assets/map3d.json")).json(); } catch (e) { return fail(); }
 
   document.documentElement.classList.add("map3d");
   box.innerHTML = "";
-  const small = innerWidth < 760;
 
   /* ---------- renderer, scene, camera ---------- */
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ antialias: !small || devicePixelRatio < 2, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));  // tuned live in the render loop
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -87,7 +99,7 @@ async function start() {
   let outer = null, omask = null;
   const TL = new THREE.TextureLoader();
   let sdist = null;
-  [tex, outer, omask, sdist] = await Promise.all(["assets/map-texture.jpg", "assets/map-outer.jpg", "assets/map-outer-mask.png", "assets/sea-dist.png"].map((u) => TL.loadAsync(u).catch(() => null)));
+  [tex, outer, omask, sdist] = await Promise.all(["assets/map-texture" + sfx + ".jpg", "assets/map-outer" + sfx + ".jpg", "assets/map-outer-mask.png", "assets/sea-dist" + sfx + ".png"].map((u) => TL.loadAsync(u).catch(() => null)));
   if (outer) outer.colorSpace = THREE.SRGBColorSpace;
   const O = data.outer || { min: [minX, minZ], size: [W, D] };
   if (tex) {
@@ -233,10 +245,14 @@ async function start() {
   const m4b = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
   let blist = null;
   try {
-    const buf = await (await fetch("assets/bldg.bin")).arrayBuffer();
-    const a = new Int16Array(buf), n = a.length / 6, step = small ? 3 : 1;
+    await tick();
+    const buf = await pBld; if (!buf) throw 0;
+    const a = new Int16Array(buf), n = a.length / 6, step = 1;          // the phone file is already thinned
     blist = [];
-    for (let i = 0; i < n; i += step) { const o = i * 6; blist.push([a[o] / 4, a[o + 1] / 4, a[o + 2] / 10, a[o + 3] / 10, a[o + 4] / 10, a[o + 5] / 1000]); }
+    for (let i = 0; i < n; i += step) {
+      const o = i * 6, x = a[o] / 4, z = a[o + 1] / 4;
+      blist.push([x, z, a[o + 2] / 10, a[o + 3] / 10, a[o + 4] / 10, a[o + 5] / 1000]);
+    }
   } catch (e) { blist = null; }
   if (blist && blist.length) {
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0);
@@ -288,12 +304,19 @@ async function start() {
   /* ---------- trees: mangroves along the shore, groves inland ---------- */
   let tlist = data.trees || null;
   try {
-    const tb = new Int16Array(await (await fetch("assets/trees.bin")).arrayBuffer());
-    tlist = []; for (let o = 0; o < tb.length; o += 4) tlist.push([tb[o] / 4, tb[o + 1] / 4, tb[o + 2] / 10, tb[o + 3]]);
+    await tick();
+    const tbuf = await pTrees; if (!tbuf) throw 0;
+    const tb = new Int16Array(tbuf);
+    tlist = [];
+    for (let o = 0, i = 0; o < tb.length; o += 4, i++) {
+      const x = tb[o] / 4, z = tb[o + 1] / 4, m = tb[o + 3];
+      // (phones load trees-m.bin: no 3D trees beyond the map, few in the jungles, a third elsewhere)
+      tlist.push([x, z, tb[o + 2] / 10, m]);
+    }
   } catch (e) {}
   if (tlist && tlist.length) {
     const tg = new THREE.IcosahedronGeometry(1, 0), tgJ = new THREE.OctahedronGeometry(1.15, 0);   // jungle trees use a lighter shape
-    const list = small ? tlist.filter((_, i) => i % 3 === 0) : tlist;
+    const list = tlist;
     const tmat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 });
     const mang = [new THREE.Color("#4C6B3B"), new THREE.Color("#567548")], grove = [new THREE.Color("#6E8C4C"), new THREE.Color("#7F9957"), new THREE.Color("#627F45")], street = [new THREE.Color("#7FA055"), new THREE.Color("#8EAE5E")], jungle = [new THREE.Color("#3F5E30"), new THREE.Color("#4A6B37"), new THREE.Color("#55763E")];
     const plant = (tm, i, [x, z, r, m]) => {
@@ -304,6 +327,7 @@ async function start() {
     instTiled(tgJ, tmat, list.filter((t) => t[3] === 3), plant);                                            // trees don't cast real-time shadows; their shade is baked into the ground
   }
 
+  await tick();
   /* ---------- roads, rail, runway ---------- */
   const roadStyle = { motorway: [7, "#F3EBDA"], trunk: [5, "#F6EFE1"], primary: [3.4, "#FAF5EA"], secondary: [2.2, "#FBF8F1"] };
   Object.entries(roadStyle).forEach(([k, [w, c]], i) => {
@@ -413,6 +437,7 @@ async function start() {
     return [a[0] + dx * f - dz / n * c.side, a[1] + dz * f + dx / n * c.side, hd];
   };
 
+  await tick();
   /* ---------- local roads and farm tracks linking villages, and the roads beyond the mapped area ---------- */
   if (data.lroads && data.lroads.length) {
     const ins = data.lroads.filter((l) => l.every(([x, z]) => gy(x, z) > 2)), out = data.lroads.filter((l) => !l.every(([x, z]) => gy(x, z) > 2));
@@ -699,6 +724,11 @@ async function start() {
     Object.assign(cam, setK(reduce ? "airport" : "overview")); cam.route = 1; cam.focus = 1;
   }
 
+  /* ---------- warm up before the first frame: upload textures one by one and compile shaders off the main thread ---------- */
+  for (const t of [tex, outer, omask, sdist, cloudTex]) { if (t) { renderer.initTexture(t); await tick(); } }
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) {}
+  await tick();
+
   /* ---------- render loop ---------- */
   const clock = new THREE.Clock(); let running = true, last = performance.now();
   const tmp = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -720,6 +750,7 @@ async function start() {
   const KEYS = ["px", "py", "pz", "tx", "ty", "tz", "route", "focus", "shift"];
   // adaptive resolution: drop pixel density on slow devices, restore it when there is headroom
   const DPR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+  let firstFrame = true;
   let dpr = DPR_MAX, ft = 16, lastTune = 0;
   function frame() {
     if (!running) return;
@@ -814,6 +845,7 @@ async function start() {
     scene.fog.near = view.py * 2.2 + 900; scene.fog.far = view.py * 7 + 6000;   // light haze only far away
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
     renderer.render(scene, camera);
+    if (firstFrame) { firstFrame = false; document.documentElement.classList.add("map3d-ready"); }
     // labels
     const w = innerWidth, h = innerHeight;
     for (const l of labels) {

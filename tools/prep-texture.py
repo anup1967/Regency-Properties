@@ -470,3 +470,10 @@ d.pop("trees", None)
 d["treeCount"] = len(tarr)
 json.dump(d, open(J, "w"), separators=(",", ":"))
 print("texture", TW, TH, "buildings", len(bl), "trees", len(tr))
+
+# lighter textures for phones
+for src, dst, w_ in (("assets/map-texture.jpg", "assets/map-texture-m.jpg", 1600), ("assets/map-outer.jpg", "assets/map-outer-m.jpg", 1400)):
+    im_ = cv2.imread(src); cv2.imwrite(dst, cv2.resize(im_, (w_, int(w_ * im_.shape[0] / im_.shape[1])), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 74, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+im_ = cv2.imread("assets/sea-dist.png", 0); cv2.imwrite("assets/sea-dist-m.png", cv2.resize(im_, (768, int(768 * im_.shape[0] / im_.shape[1])), interpolation=cv2.INTER_AREA))
+
+import subprocess; subprocess.run(["python3", "tools/make-mobile-bins.py"], check=True)
