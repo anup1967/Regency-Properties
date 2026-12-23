@@ -39,8 +39,19 @@ async function start() {
 
   /* ---------- renderer, scene, camera ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: !small || devicePixelRatio < 2, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));  // tuned live in the render loop
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(phone ? 1 : Math.min(devicePixelRatio, 1.75));  // phones: fixed density (steady, no flicker); desktop: tuned live
+  // phones: size the canvas once to the full screen and ignore the address bar sliding in and out
+  // the full ("large") viewport height, measured with a 100lvh probe; the canvas is sized to it on phones
+  const lvh = () => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;width:0;height:100lvh;visibility:hidden"; document.body.appendChild(p); const h = p.offsetHeight; p.remove(); return Math.max(h || 0, innerHeight); };
+  let VW = innerWidth, VH = phone ? lvh() : innerHeight;
+  const stableSize = () => {
+    if (!phone) { VW = innerWidth; VH = innerHeight; return true; }
+    if (innerWidth !== VW) { VW = innerWidth; VH = lvh(); return true; }   // rotation
+    if (innerHeight > VH) { VH = innerHeight; return true; }
+    return false;                                                         // address bar moved: ignore
+  };
+  renderer.setSize(VW, VH);
+  if (phone) box.style.height = VH + "px";
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
@@ -56,7 +67,7 @@ async function start() {
   scene.background = skyTex;
   scene.fog = new THREE.Fog(IVORY, 1800, 5200);
 
-  const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 5, 22000);
+  const camera = new THREE.PerspectiveCamera(38, VW / VH, 5, 22000);
 
   scene.add(new THREE.HemisphereLight("#F1F6F8", "#B9A47C", 1.05));
   const sun = new THREE.DirectionalLight("#FFF0D6", 1.9);
@@ -647,7 +658,7 @@ async function start() {
   })).sort((a, b) => b.d - a.d);
   let flyW = 0, flyH = 0, flyShown = false;
   const drawClouds = (flight, t) => {
-    const r = Math.min(devicePixelRatio, 1.25), W2 = innerWidth, H2 = innerHeight;
+    const r = phone ? 1 : Math.min(devicePixelRatio, 1.25), W2 = VW, H2 = VH;
     if (flyW !== W2 || flyH !== H2) { fly.width = W2 * r; fly.height = H2 * r; flyW = W2; flyH = H2; }
     if (flight <= .001) { if (flyShown) { fctx.clearRect(0, 0, fly.width, fly.height); flyShown = false; } return; }
     flyShown = true;
@@ -666,7 +677,7 @@ async function start() {
 
   /* ---------- labels (HTML, projected each frame) ---------- */
   const labelLayer = document.createElement("div"); labelLayer.className = "map-labels"; box.appendChild(labelLayer);
-  const labels = data.labels.map((l) => {
+  const labels = data.labels.filter((l) => !phone || l.k === "city" || l.k === "home").map((l) => {
     const el = document.createElement("span"); el.className = "mlab " + l.k; el.textContent = l.t; labelLayer.appendChild(el);
     return { el, v: new THREE.Vector3(l.p[0], l.k === "home" ? 70 : 6, l.p[1]), k: l.k };
   });
@@ -698,6 +709,7 @@ async function start() {
   let pickCam = () => {};
   if (gsap && ST && !reduce) {
     gsap.registerPlugin(ST);
+    ST.config({ ignoreMobileResize: true });
     gsap.timeline({ scrollTrigger: { trigger: document.body, start: "top top", endTrigger: journey || document.body, end: journey ? "top top" : "bottom bottom", scrub: true } })
       .to(camA, { ...setK("harbour"), ease: "none" });
     if (journey) {
@@ -746,18 +758,21 @@ async function start() {
   applyIntro();
   const view = Object.assign({}, cam);
   const jcard = document.querySelector(".journey-card"), shead = document.querySelector(".site-head");
-  let cardR = { right: 0, top: innerHeight }, headB = 0, frameNo = 0;
+  let cardR = { right: 0, top: VH }, headB = 0, frameNo = 0;
   const KEYS = ["px", "py", "pz", "tx", "ty", "tz", "route", "focus", "shift"];
   // adaptive resolution: drop pixel density on slow devices, restore it when there is headroom
   const DPR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
   let firstFrame = true;
   let dpr = DPR_MAX, ft = 16, lastTune = 0;
+  let lastDraw = 0;
   function frame() {
     if (!running) return;
+    if (phone && performance.now() - lastDraw < 31) { requestAnimationFrame(frame); return; }   // a steady 30 fps on phones
+    lastDraw = performance.now();
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
     const t = clock.getElapsedTime();
     ft = ft * .92 + dt * 1000 * .08;
-    if (now - lastTune > 2000) {
+    if (!phone && now - lastTune > 2000) {
       lastTune = now;
       const next = ft > 24 ? Math.max(1, dpr - .25) : ft < 15 ? Math.min(DPR_MAX, dpr + .25) : dpr;
       if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); }
@@ -771,13 +786,13 @@ async function start() {
     let ox = 0, oy = 0;
     if (view.shift > .01 && jcard) {
       if (!(frameNo++ % 15)) { cardR = jcard.getBoundingClientRect(); headB = shead ? shead.getBoundingClientRect().bottom : 0; }
-      const fw = innerWidth, fh = innerHeight;
+      const fw = VW, fh = VH;
       const freeR = fw - cardR.right, freeTop = cardR.top - headB;
       if (freeR >= 280) ox = -(((cardR.right + fw) / 2) - fw / 2);                 // centre in the space right of the card
       else if (freeTop >= 200) oy = (fh / 2) - ((headB + cardR.top) / 2);          // or in the space above it (phones)
       ox *= view.shift; oy *= view.shift;
     }
-    if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset(innerWidth, innerHeight, ox, oy, innerWidth, innerHeight); else camera.clearViewOffset();
+    if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset(VW, VH, ox, oy, VW, VH); else camera.clearViewOffset();
     seaMat.uniforms.uTime.value = reduce ? 0 : t;
     // floating clouds drift; they fade out when the camera is close to their height so they never block the view
     for (const sp of lowClouds) {
@@ -847,7 +862,7 @@ async function start() {
     renderer.render(scene, camera);
     if (firstFrame) { firstFrame = false; document.documentElement.classList.add("map3d-ready"); }
     // labels
-    const w = innerWidth, h = innerHeight;
+    const w = VW, h = VH;
     for (const l of labels) {
       tmp.copy(l.v).project(camera);
       const on = tmp.z < 1 && tmp.x > -1.1 && tmp.x < 1.1 && tmp.y > -1.1 && tmp.y < 1.1;
@@ -868,8 +883,10 @@ async function start() {
   requestAnimationFrame(frame);
 
   addEventListener("resize", () => {
-    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    if (!stableSize()) return;
+    camera.aspect = VW / VH; camera.updateProjectionMatrix();
+    renderer.setSize(VW, VH);
+    if (phone) box.style.height = VH + "px";
     if (reduce) requestAnimationFrame(frame);
   });
   document.addEventListener("visibilitychange", () => {

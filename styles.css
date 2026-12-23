@@ -432,7 +432,7 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
    22. 3D map, veil and the Ulwe journey
    ===================================================================== */
 .map3d .map-bg{opacity:1}
-.map3d .map-bg canvas{display:block;width:100vw!important;height:100vh!important}
+.map3d .map-bg canvas{display:block;width:100vw!important;height:100vh!important;height:100lvh!important}
 .map-veil{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(248,245,238,.66),rgba(248,245,238,.58));transition:opacity 1.1s var(--ease)}
 .map3d .map-veil{display:block}
 .journey-on .map-veil{opacity:0}
@@ -444,8 +444,8 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
 .mlab.home{font:500 30px var(--serif);color:var(--burgundy)}
 .mlab.office{font:600 12px var(--sans);text-transform:uppercase;letter-spacing:.14em;color:#fff;background:var(--burgundy);padding:8px 12px;text-shadow:none}
 
-.journey{position:relative;height:420vh}
-.journey-stick{position:sticky;top:0;height:100vh;display:flex;align-items:center;pointer-events:none}
+.journey{position:relative;height:420vh;height:420lvh}
+.journey-stick{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;pointer-events:none}
 .journey-card{pointer-events:auto;width:min(440px,100%);background:rgba(248,245,238,.93);backdrop-filter:blur(8px);border:1px solid var(--line);border-top:2px solid var(--gold);padding:clamp(24px,3vw,36px);margin-top:calc(var(--head) * .6)}
 .journey-card h2{font-size:clamp(30px,3.2vw,44px)}
 .jsteps{list-style:none;margin:20px 0 0;padding:0;position:relative}
@@ -652,3 +652,10 @@ html.lenis,html.lenis body{height:auto}
 }
 /* until the 3D map paints its first frame, the hero window shows a soft sky */
 html:not(.map3d-ready) .hero-window{background:radial-gradient(ellipse at 30% 30%,#fff 0%,#EEF2F2 45%,#DCE6EA 100%)}
+
+/* phones: the fixed map layer covers the full screen even while the address bar slides, so nothing jumps */
+@media (hover:none),(max-width:760px){
+  .map-bg{position:fixed;top:0;left:0;right:0;bottom:auto;height:100lvh}
+  .map3d .map-bg canvas{width:100vw!important;height:auto!important}
+  .map-labels .mlab{transition:none}
+}
