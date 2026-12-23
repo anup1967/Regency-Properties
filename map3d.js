@@ -27,7 +27,7 @@ async function start() {
 
   /* ---------- renderer, scene, camera ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));  // tuned live in the render loop
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -134,6 +134,20 @@ async function start() {
   landGeo.rotateX(-Math.PI / 2);
   setUV(landGeo);
   const landMat = tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }) : new THREE.MeshStandardMaterial({ color: "#E7E0C8", roughness: 1 });
+  // fine grain so the ground keeps texture up close (fields, plots, streets)
+  landMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vGP;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGP = (modelMatrix * vec4(position, 1.)).xz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec2 vGP;
+      float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+      float gd = vn(vGP * .35) * .5 + vn(vGP * 1.3) * .3 + vn(vGP * 4.1) * .2;
+      float plots = step(.5, fract(vGP.x * .06 + vn(vGP * .05) * 2.)) * step(.5, fract(vGP.y * .06 + vn(vGP * .05 + 9.) * 2.));
+      diffuseColor.rgb *= .9 + gd * .16 + plots * .025;`);
+  };
   const landMesh = new THREE.Mesh(landGeo, landMat); landMesh.receiveShadow = true; scene.add(landMesh);
   // a faint shoreline line
   const coast = new THREE.Group();
@@ -156,7 +170,22 @@ async function start() {
     for (let i = 0; i < bg.attributes.position.count; i++) { const k = bg.attributes.position.getY(i) > .5 ? 1 : .68; bc.set([k, k, k], i * 3); }
     bg.setAttribute("color", new THREE.BufferAttribute(bc, 3));
     const list = small ? data.bldg.filter((_, i) => i % 2 === 0) : data.bldg;
-    const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), list.length);
+    const bmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
+    // window rows on the building sides; they fade out with distance so they never shimmer
+    bmat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vBP; varying vec3 vBN;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBP = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; vBN = mat3(modelMatrix * instanceMatrix) * normal;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBP; varying vec3 vBN;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+        float side = 1. - step(.5, abs(normalize(vBN).y));
+        float yy = (vBP.y - 2.2) * 1.6, hx = (vBP.x + vBP.z) * 1.1;
+        float row = smoothstep(.5, .56, fract(yy)) * (1. - smoothstep(.9, .96, fract(yy)));
+        float col = smoothstep(.12, .2, fract(hx)) * (1. - smoothstep(.8, .88, fract(hx)));
+        float fade = 1. - smoothstep(.25, .7, max(fwidth(yy), fwidth(hx)));
+        float win = row * col * side * fade * step(.6, vBP.y - 2.2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46, .53, .58), win * .55);`);
+    };
+    const bm = new THREE.InstancedMesh(bg, bmat, list.length);
     const pal = ["#F4EFE6", "#ECE4D6", "#E2D9C9", "#F7F3EC", "#DCCFB9", "#D9C2AA", "#E8E2DA"].map((c) => new THREE.Color(c));
     list.forEach(([x, z, w, dd, h, r], i) => {
       q.setFromAxisAngle(up, r); m4b.compose(v3.set(x, 2.2, z), q, sc.set(w, h, dd));
@@ -282,18 +311,34 @@ async function start() {
   }
 
   /* ---------- render loop ---------- */
-  const clock = new THREE.Clock(); let running = true, visible = true;
-  const tmp = new THREE.Vector3();
+  const clock = new THREE.Clock(); let running = true, last = performance.now();
+  const tmp = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const rA6 = rA.clone().setY(6), rB6 = rB.clone().setY(6);
+  // the camera eases towards the scroll position instead of jumping, so motion stays fluid
+  const view = Object.assign({}, cam);
+  const KEYS = ["px", "py", "pz", "tx", "ty", "tz", "route", "focus", "shift"];
+  // adaptive resolution: drop pixel density on slow devices, restore it when there is headroom
+  const DPR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+  let dpr = DPR_MAX, ft = 16, lastTune = 0;
   function frame() {
     if (!running) return;
+    const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
     const t = clock.getElapsedTime();
-    camera.position.set(cam.px, cam.py, cam.pz);
-    camera.lookAt(cam.tx, cam.ty, cam.tz);
+    ft = ft * .92 + dt * 1000 * .08;
+    if (now - lastTune > 2000) {
+      lastTune = now;
+      const next = ft > 24 ? Math.max(1, dpr - .25) : ft < 15 ? Math.min(DPR_MAX, dpr + .25) : dpr;
+      if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); }
+    }
+    const k = reduce ? 1 : 1 - Math.exp(-dt * 4.5);
+    for (const key of KEYS) view[key] += (cam[key] - view[key]) * k;
+    camera.position.set(view.px, view.py, view.pz);
+    camera.lookAt(look.set(view.tx, view.ty, view.tz));
     // on wide screens, move the subject to the right of the journey card
-    const sh = innerWidth > 900 ? cam.shift * innerWidth * .2 : 0;
+    const sh = innerWidth > 900 ? view.shift * innerWidth * .2 : 0;
     if (sh > .5) camera.setViewOffset(innerWidth, innerHeight, -sh, 0, innerWidth, innerHeight); else camera.clearViewOffset();
     seaMat.uniforms.uTime.value = reduce ? 0 : t;
-    routeGeo.setDrawRange(0, Math.floor(routeCount * Math.min(1, cam.route) / 6) * 6);
+    routeGeo.setDrawRange(0, Math.floor(routeCount * Math.min(1, view.route) / 6) * 6);
     // traffic along Atal Setu
     for (let i = 0; i < CARS; i++) {
       const u = ((i / CARS) + (reduce ? 0 : t * (i % 2 ? .012 : -.012)) + 10) % 1;
@@ -305,11 +350,11 @@ async function start() {
     rings.forEach((r, i) => { const k = reduce ? .3 : ((t * .45 + i / 3) % 1); r.scale.setScalar(1 + k * 4); r.material.opacity = (1 - k) * .7; });
     // aircraft: descend along the approach, roll out, repeat
     const c = reduce ? .7 : (t % 22) / 22;
-    if (c < .75) { plane.position.lerpVectors(approachStart, rA.clone().setY(6), c / .75); }
-    else { plane.position.lerpVectors(rA.clone().setY(6), rB.clone().setY(6), (c - .75) / .25 * .8); }
-    plane.lookAt(plane.position.clone().add(dir)); plane.rotateY(-Math.PI / 2);
+    if (c < .75) { plane.position.lerpVectors(approachStart, rA6, c / .75); }
+    else { plane.position.lerpVectors(rA6, rB6, (c - .75) / .25 * .8); }
+    plane.lookAt(fwd.copy(plane.position).add(dir)); plane.rotateY(-Math.PI / 2);
     // fog follows altitude so far land fades into the page colour
-    scene.fog.near = cam.py * .9; scene.fog.far = cam.py * 3.4 + 1200;
+    scene.fog.near = view.py * .9; scene.fog.far = view.py * 3.4 + 1200;
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
     renderer.render(scene, camera);
     // labels
@@ -319,12 +364,12 @@ async function start() {
       const on = tmp.z < 1 && tmp.x > -1.1 && tmp.x < 1.1 && tmp.y > -1.1 && tmp.y < 1.1;
       const dist = camera.position.distanceTo(l.v);
       let op = on ? Math.max(0, Math.min(1, 1.6 - dist / 2600)) : 0;
-      if (l.k === "office") op = on ? cam.focus : 0;
-      l.el.style.opacity = op.toFixed(2);
+      if (l.k === "office") op = on ? view.focus : 0;
+      const os = op.toFixed(2); if (l.os !== os) { l.el.style.opacity = os; l.os = os; }
       if (op > 0) {
         let sx = (tmp.x + 1) / 2 * w;
         if (l.k === "office") { const hw = (l.hw ||= l.el.offsetWidth / 2) + 10; sx = Math.min(Math.max(sx, hw), w - hw); }  // keep the office tag on screen
-        l.el.style.transform = `translate(-50%,-50%) translate(${sx.toFixed(1)}px,${((1 - tmp.y) / 2 * h).toFixed(1)}px)`;
+        l.el.style.transform = `translate3d(calc(${sx.toFixed(1)}px - 50%),calc(${((1 - tmp.y) / 2 * h).toFixed(1)}px - 50%),0)`;
       }
     }
     if (!reduce || t < 1) requestAnimationFrame(frame);

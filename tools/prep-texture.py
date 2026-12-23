@@ -17,7 +17,7 @@ J = "assets/map3d.json"
 d = json.load(open(J))
 (minx, minz), (maxx, maxz) = d["bounds"]
 W, D = maxx - minx, maxz - minz
-N = 2048
+N = 3072
 S = N / max(W, D)                       # pixels per unit (1 unit = 10 m)
 TW, TH = int(round(W * S)), int(round(D * S))
 
@@ -114,7 +114,6 @@ img = np.where(landm[..., None], g, sea)
 edge = ss(3, 0, dland) * seam
 img = mix(img, img * .85, edge)
 img = np.clip(img, 0, 255).astype(np.uint8)
-cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 84, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 
 # ---- buildings: in built-up zones, off roads, away from the shore and airport ----
 road_near = cv2.dilate(roads, np.ones((3, 3), np.uint8)) > 0
@@ -143,6 +142,18 @@ while len(tr) < 3200 and tries < 400000:
     p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7)
     if rng.random() > p: continue
     tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(2.5, 5.5), 1), 1 if mang[i, j] > .4 else 0])
+
+# ---- contact shadows under buildings and trees, baked into the ground ----
+ao = np.zeros((TH, TW), np.float32)
+for x, z, bw, bd, h, r in bl:
+    c = ((x - minx) * S, (z - minz) * S)
+    box = cv2.boxPoints((c, ((bw + 2.5) * S, (bd + 2.5) * S), math.degrees(r)))
+    cv2.fillConvexPoly(ao, np.round(box * 16).astype(np.int32), .55 + min(h, 16) / 40, cv2.LINE_AA, 4)
+for x, z, r, m in tr:
+    cv2.circle(ao, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), int(r * 1.3 * S * 16), .6, -1, cv2.LINE_AA, 4)
+ao = np.clip(cv2.GaussianBlur(ao, (0, 0), 2.2 * S), 0, 1) * landm
+img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .32), 0, 255).astype(np.uint8)
+cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 
 d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}
 d["bldg"] = bl
