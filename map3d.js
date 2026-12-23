@@ -109,8 +109,8 @@ async function start() {
   let tex = null;
   let outer = null, omask = null;
   const TL = new THREE.TextureLoader();
-  let sdist = null;
-  [tex, outer, omask, sdist] = await Promise.all(["assets/map-texture" + sfx + ".jpg", "assets/map-outer" + sfx + ".jpg", "assets/map-outer-mask.png", "assets/sea-dist" + sfx + ".png"].map((u) => TL.loadAsync(u).catch(() => null)));
+  let sdist = null;                                   // light textures first; the sharp ones swap in after the first frame
+  [tex, outer, omask, sdist] = await Promise.all(["assets/map-texture-m.webp", "assets/map-outer-m.webp", "assets/map-outer-mask.webp", "assets/sea-dist-m.webp"].map((u) => TL.loadAsync(u).catch(() => null)));
   if (outer) outer.colorSpace = THREE.SRGBColorSpace;
   const O = data.outer || { min: [minX, minZ], size: [W, D] };
   if (tex) {
@@ -258,12 +258,10 @@ async function start() {
   try {
     await tick();
     const buf = await pBld; if (!buf) throw 0;
-    const a = new Int16Array(buf), n = a.length / 6, step = 1;          // the phone file is already thinned
-    blist = [];
-    for (let i = 0; i < n; i += step) {
-      const o = i * 6, x = a[o] / 4, z = a[o + 1] / 4;
-      blist.push([x, z, a[o + 2] / 10, a[o + 3] / 10, a[o + 4] / 10, a[o + 5] / 1000]);
-    }
+    // packed: uint32 n | int16 x,z (x4) | uint8 w,d,h (x10), rotation (0-255 = 0-pi)
+    const n = new DataView(buf).getUint32(0, true), xz = new Int16Array(buf, 4, n * 2), u8 = new Uint8Array(buf, 4 + n * 4, n * 4);
+    blist = new Array(n);
+    for (let i = 0; i < n; i++) blist[i] = [xz[i * 2] / 4, xz[i * 2 + 1] / 4, u8[i * 4] / 10, u8[i * 4 + 1] / 10, u8[i * 4 + 2] / 10, u8[i * 4 + 3] / 255 * Math.PI];
   } catch (e) { blist = null; }
   if (blist && blist.length) {
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0);
@@ -317,13 +315,10 @@ async function start() {
   try {
     await tick();
     const tbuf = await pTrees; if (!tbuf) throw 0;
-    const tb = new Int16Array(tbuf);
-    tlist = [];
-    for (let o = 0, i = 0; o < tb.length; o += 4, i++) {
-      const x = tb[o] / 4, z = tb[o + 1] / 4, m = tb[o + 3];
-      // (phones load trees-m.bin: no 3D trees beyond the map, few in the jungles, a third elsewhere)
-      tlist.push([x, z, tb[o + 2] / 10, m]);
-    }
+    // packed: uint32 n | int16 x,z (x4) | uint8 radius (x10), kind
+    const n = new DataView(tbuf).getUint32(0, true), xz = new Int16Array(tbuf, 4, n * 2), u8 = new Uint8Array(tbuf, 4 + n * 4, n * 2);
+    tlist = new Array(n);
+    for (let i = 0; i < n; i++) tlist[i] = [xz[i * 2] / 4, xz[i * 2 + 1] / 4, u8[i * 2] / 10, u8[i * 2 + 1]];
   } catch (e) {}
   if (tlist && tlist.length) {
     const tg = new THREE.IcosahedronGeometry(1, 0), tgJ = new THREE.OctahedronGeometry(1.15, 0);   // jungle trees use a lighter shape
@@ -741,6 +736,15 @@ async function start() {
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) {}
   await tick();
 
+  /* ---------- swap in the sharp textures once the map is on screen ---------- */
+  const sharpen = async () => {
+    const [t2, o2, d2] = await Promise.all(["assets/map-texture.webp", "assets/map-outer.webp", "assets/sea-dist.webp"].map((u) => TL.loadAsync(u).catch(() => null)));
+    if (t2 && tex) { t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = tex.anisotropy; renderer.initTexture(t2); landMat.map = t2; seaMat.uniforms.uTex.value = t2; tex.dispose(); tex = t2; }
+    await tick();
+    if (o2 && outer) { o2.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(o2); seaMat.uniforms.uOuter.value = o2; outer.dispose(); outer = o2; }
+    if (d2 && sdist) { renderer.initTexture(d2); seaMat.uniforms.uDist.value = d2; sdist.dispose(); sdist = d2; }
+  };
+
   /* ---------- render loop ---------- */
   const clock = new THREE.Clock(); let running = true, last = performance.now();
   const tmp = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -860,7 +864,7 @@ async function start() {
     scene.fog.near = view.py * 2.2 + 900; scene.fog.far = view.py * 7 + 6000;   // light haze only far away
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
     renderer.render(scene, camera);
-    if (firstFrame) { firstFrame = false; document.documentElement.classList.add("map3d-ready"); }
+    if (firstFrame) { firstFrame = false; document.documentElement.classList.add("map3d-ready"); if (!small) setTimeout(sharpen, 600); }
     // labels
     const w = VW, h = VH;
     for (const l of labels) {

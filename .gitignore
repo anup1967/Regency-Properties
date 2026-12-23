@@ -1,0 +1,6 @@
+assets/*.raw.bin
+node_modules/
+assets/map-texture*.jpg
+assets/map-outer*.jpg
+assets/sea-dist*.png
+assets/map-outer-mask.png

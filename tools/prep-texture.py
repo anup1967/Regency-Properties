@@ -459,13 +459,13 @@ d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}
 arr = np.array([[x * 4, z * 4, w * 10, dd * 10, h * 10, r * 1000] for x, z, w, dd, h, r in bl])
 arr = np.round(arr).astype("<i2")
 rng.shuffle(arr)                                     # shuffled, so phones can take an even subset
-arr.tofile("assets/bldg.bin")
+arr.tofile("assets/bldg.raw.bin")
 d.pop("bldg", None)
 d["bldgCount"] = len(arr)
 # trees go to a compact binary file too: int16 x*4, z*4, r*10, kind
 tarr = np.round(np.array([[x * 4, z * 4, r * 10, m] for x, z, r, m in tr])).astype("<i2")
 rng.shuffle(tarr)
-tarr.tofile("assets/trees.bin")
+tarr.tofile("assets/trees.raw.bin")
 d.pop("trees", None)
 d["treeCount"] = len(tarr)
 json.dump(d, open(J, "w"), separators=(",", ":"))
@@ -477,3 +477,4 @@ for src, dst, w_ in (("assets/map-texture.jpg", "assets/map-texture-m.jpg", 1600
 im_ = cv2.imread("assets/sea-dist.png", 0); cv2.imwrite("assets/sea-dist-m.png", cv2.resize(im_, (768, int(768 * im_.shape[0] / im_.shape[1])), interpolation=cv2.INTER_AREA))
 
 import subprocess; subprocess.run(["python3", "tools/make-mobile-bins.py"], check=True)
+subprocess.run(["python3", "tools/pack-assets.py"], check=True)
