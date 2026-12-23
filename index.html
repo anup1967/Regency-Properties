@@ -27,6 +27,12 @@
 
 <!-- ================= Header ================= -->
 <header class="site-head">
+  <div class="announce" id="announce" data-cd-hide>
+    <div class="wrap">
+      <a href="pay.html"><span class="label">New</span> <span class="long">Property consultant course · inaugural offer</span><span class="short">Course offer</span> ends in <b class="num" data-cd>--</b> <span class="arr" aria-hidden="true">→</span></a>
+      <button type="button" class="announce-x" aria-label="Dismiss announcement">×</button>
+    </div>
+  </div>
   <div class="wrap">
     <a class="brand-link" href="#top" aria-label="Regency Properties, home"><svg class="brand" xmlns="http://www.w3.org/2000/svg" viewBox="-3 -6 236 76" aria-hidden="true" focusable="false"><path d="M1 19 L21 3 L41 19" fill="none" stroke="#4E8B2F" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square"/><rect x="6" y="20.0" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="24.4" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="28.8" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="33.2" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="37.6" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="42.0" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="46.4" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="50.8" width="22" height="2.6" fill="#7FB24A"/><rect x="6" y="55.2" width="22" height="2.6" fill="#4E8B2F"/><rect x="6" y="59.6" width="22" height="2.6" fill="#7FB24A"/><rect x="30" y="33.2" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="37.6" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="42.0" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="46.4" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="50.8" width="10" height="2.6" fill="#7FB24A"/><rect x="30" y="55.2" width="10" height="2.6" fill="#4E8B2F"/><rect x="30" y="59.6" width="10" height="2.6" fill="#7FB24A"/><rect x="4" y="64" width="38" height="2" fill="#4E8B2F"/><text x="52" y="31" font-family="'Cormorant Garamond',Georgia,serif" font-weight="600" font-size="29" fill="#5C1624" letter-spacing=".2">Regency</text><text x="52" y="62" font-family="'Cormorant Garamond',Georgia,serif" font-weight="600" font-size="29" fill="#5C1624" letter-spacing=".2">Properties</text></svg></a>
     <nav class="nav" aria-label="Main">
@@ -78,6 +84,10 @@
         <a class="btn" data-wa href="#">Arrange a consultation <span class="arr" aria-hidden="true">→</span></a>
         <a class="ulink" href="#course">Explore the course <span class="arr" aria-hidden="true">→</span></a>
       </div>
+      <div class="intent" role="group" aria-label="What are you looking for?">
+        <span class="label">I want to</span>
+        <a data-intent="buy" href="#">Buy</a><a data-intent="sell" href="#">Sell</a><a data-intent="rent" href="#">Rent</a><a data-intent="invest" href="#">Invest</a>
+      </div>
     </div>
     <div class="ph frame"><img data-par=".05" src="assets/atish.jpg" alt="Atish A. Sawant, founder of Regency Properties" width="640" height="844" fetchpriority="high"></div>
   </div>
@@ -89,6 +99,16 @@
     </div>
   </div>
 </section>
+
+<!-- ================= Choose your path ================= -->
+<section class="paths" aria-label="Choose your path"><div class="wrap">
+  <p class="label orn rv">Where would you like to begin?</p>
+  <div class="path-grid">
+    <a class="path rv draw gold" data-wa href="#"><span class="label">Property owners and buyers</span><h3>Buy, sell or rent with confidence</h3><p>Speak directly with Atish about your requirement in Ulwe or Navi Mumbai.</p><span class="ulink">Arrange a consultation <span class="arr" aria-hidden="true">→</span></span></a>
+    <a class="path rv draw gold" data-d="100" href="#course"><span class="label">Aspiring consultants</span><h3>Learn the business of real estate</h3><p>A self-paced course from a consultant with 14+ years of practice.</p><span class="ulink">Explore the course <span class="arr" aria-hidden="true">→</span></span><span class="path-cd" data-cd-hide>Offer ends in <b class="num" data-cd>--</b></span></a>
+    <a class="path rv draw gold" data-d="200" data-group href="#"><span class="label">Real estate professionals</span><h3>Join our free WhatsApp community</h3><p>Learn, share and grow with ethical property consultants.</p><span class="ulink">Join for free <span class="arr" aria-hidden="true">→</span></span></a>
+  </div>
+</div></section>
 
 <!-- ================= Services ================= -->
 <section class="sec" id="services"><div class="wrap split">
@@ -142,7 +162,7 @@
 <section class="sec" id="videos"><div class="wrap">
   <div class="head-row">
     <div>
-      <p class="label orn rv">Insights on YouTube</p>
+      <p class="label orn rv">Watch before you decide</p>
       <h2 class="mask m-0"><span>Learn from our real estate videos.</span></h2>
       <p class="muted rv mt-12 mb-0">Candid, practical counsel on Navi Mumbai property, investment and rentals, presented in Hindi.</p>
     </div>
@@ -258,6 +278,13 @@
 </section>
 </main>
 
+<aside class="nudge" id="nudge" aria-label="Message us" hidden>
+  <button type="button" class="nudge-x" aria-label="Close">×</button>
+  <p class="label">Regency Properties</p>
+  <p class="nudge-t">Planning a property move in Navi Mumbai?</p>
+  <p class="muted small">Share your requirement with Atish on WhatsApp and take the first step today.</p>
+  <a class="btn block" data-wa href="#">Message on WhatsApp <span class="arr" aria-hidden="true">→</span></a>
+</aside>
 <div class="mbar"><a class="btn ghost" data-phone="0" data-keep href="tel:+919820908585">Call</a><a class="btn" data-wa href="#">Consultation</a></div>
 <a class="wa" data-wa href="#" aria-label="Chat with us on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#F8F5EE" d="M16 3a13 13 0 0 0-11.1 19.7L3 29l6.5-1.8A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.8 1 1-3.7-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.6s.3-1.4.2-1.6-.3-.2-.6-.4z"/></svg></a>
 

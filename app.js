@@ -51,6 +51,29 @@
   $$("[data-checkout]").forEach(function (a) { a.href = S.checkoutUrl || "#"; });
   $$("[data-course]").forEach(function (el) { el.textContent = S.course || ""; });
 
+  $$("[data-intent]").forEach(function (a) {
+    var msg = (S.intents || {})[a.getAttribute("data-intent")] || S.whatsappConsultMsg || "";
+    a.href = waBase + encodeURIComponent(msg);
+  });
+
+  /* Session memory for dismissals (never used for the countdown) */
+  var mem = {
+    get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k) { try { sessionStorage.setItem(k, "1"); } catch (e) {} }
+  };
+
+  /* Announcement strip */
+  var ann = $("#announce");
+  if (ann) {
+    if (mem.get("rp-announce")) ann.remove();
+    else {
+      document.body.classList.add("has-announce");
+      $(".announce-x", ann).addEventListener("click", function () {
+        ann.remove(); document.body.classList.remove("has-announce"); mem.set("rp-announce");
+      });
+    }
+  }
+
   /* ---------- 3. Countdown ---------- */
   var end = new Date(S.offerEnds).getTime();
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -65,6 +88,7 @@
       if (!expired) {
         expired = true;
         document.body.classList.add("offer-over");
+        document.body.classList.remove("has-announce");
         $$("[data-cd-over]").forEach(function (el) { el.textContent = el.getAttribute("data-cd-over"); });
         setPrice(false);
       }
@@ -133,11 +157,14 @@
   var reel = $("#reel");
   if (reel && S.videos) {
     reel.innerHTML = S.videos.map(function (v, i) {
-      var id = encodeURIComponent(v[0]), title = esc(v[1]);
+      var id = encodeURIComponent(v[0]), title = esc(v[1]), topic = esc(v[2] || "Real estate"), q = esc(v[3] || v[1]);
       return '<article class="rv side-in" data-d="' + i * 120 + '">' +
         '<button class="yt" type="button" data-yt="' + id + '" aria-label="Play video: ' + title + '">' +
-        '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">' +
-        '<span class="play"><i aria-hidden="true">▶</i>Play here</span></button>' +
+        '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" onerror="this.style.visibility=\'hidden\'">' +
+        '<span class="chip topic">' + topic + '</span><span class="chip lang">Hindi</span>' +
+        '<span class="play"><i aria-hidden="true">▶</i><em>Play here</em></span>' +
+        '<span class="cap">Plays right here</span></button>' +
+        '<p class="q">' + q + '</p>' +
         '<h3>' + title + '</h3>' +
         '<a class="ulink" href="https://www.youtube.com/watch?v=' + id + '">Watch on YouTube <span class="arr" aria-hidden="true">→</span></a></article>';
     }).join("");
@@ -156,6 +183,28 @@
     var prev = $("#prev"), next = $("#next");
     if (prev) prev.addEventListener("click", function () { reel.scrollBy({ left: -step(), behavior: reduce ? "auto" : "smooth" }); });
     if (next) next.addEventListener("click", function () { reel.scrollBy({ left: step(), behavior: reduce ? "auto" : "smooth" }); });
+  }
+
+  /* ---------- 6b. WhatsApp nudge: appears once per visit after reading half the page ---------- */
+  var nudge = $("#nudge");
+  if (nudge && !mem.get("rp-nudge")) {
+    var shown = false;
+    var check = function () {
+      if (shown) return;
+      var h = document.documentElement.scrollHeight - innerHeight;
+      if (h > 0 && scrollY / h > 0.45 && !document.body.classList.contains("locked")) {
+        shown = true; nudge.hidden = false;
+        requestAnimationFrame(function () { nudge.classList.add("show"); });
+        removeEventListener("scroll", check);
+      }
+    };
+    var hideNudge = function () {
+      nudge.classList.remove("show"); mem.set("rp-nudge");
+      setTimeout(function () { nudge.hidden = true; }, 600);
+    };
+    $(".nudge-x", nudge).addEventListener("click", hideNudge);
+    $("a", nudge).addEventListener("click", function () { mem.set("rp-nudge"); });
+    addEventListener("scroll", check, { passive: true });
   }
 
   /* ---------- 7. Scroll choreography (transform and opacity only) ---------- */

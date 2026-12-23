@@ -28,10 +28,18 @@ window.SITE = {
   youtube: "https://www.youtube.com/@regencyproperties7021",
   website: "https://regencyproperties.in",
 
-  /* ---- YouTube videos shown on the main page: [video ID, title] ---- */
+  /* ---- YouTube videos on the main page: [video ID, title, topic, the question it answers] ---- */
   videos: [
-    ["Tag-L68Uxvw", "Residential vs commercial property: which gives better ROI?"],
-    ["TP0warBseEE", "Inside the heavy deposit property rental scam and reality"],
-    ["7d6b-SBmOgY", "CIDCO 12.5% scheme explained: Navi Mumbai properties"]
-  ]
+    ["Tag-L68Uxvw", "Residential vs commercial property: which gives better ROI?", "Investment", "Should my money go into a flat or a shop?"],
+    ["TP0warBseEE", "Inside the heavy deposit property rental scam and reality", "Rentals", "Is a heavy deposit rental safe?"],
+    ["7d6b-SBmOgY", "CIDCO 12.5% scheme explained: Navi Mumbai properties", "CIDCO schemes", "What is the CIDCO 12.5% scheme?"]
+  ],
+
+  /* ---- Quick-intent buttons in the hero open WhatsApp with these messages ---- */
+  intents: {
+    buy:    "Hello Regency Properties, I am looking to buy a property in Navi Mumbai.",
+    sell:   "Hello Regency Properties, I would like to sell my property.",
+    rent:   "Hello Regency Properties, I am looking for a property on rent (or want to let mine out).",
+    invest: "Hello Regency Properties, I would like advice on a property investment."
+  }
 };
