@@ -209,6 +209,9 @@
       nudge.classList.remove("show"); mem.set("rp-nudge");
       setTimeout(function () { nudge.hidden = true; }, 600);
     };
+    // tuck the card away whenever the visitor is back at the top of the page
+    var atTop = function () { document.documentElement.classList.toggle("at-top", scrollY < innerHeight * .7); };
+    addEventListener("scroll", atTop, { passive: true }); atTop();
     $(".nudge-x", nudge).addEventListener("click", hideNudge);
     $("a", nudge).addEventListener("click", function () { mem.set("rp-nudge"); });
     addEventListener("scroll", check, { passive: true });
