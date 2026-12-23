@@ -168,14 +168,21 @@
         '<h3>' + title + '</h3>' +
         '<a class="ulink" href="https://www.youtube.com/watch?v=' + id + '">Watch on YouTube <span class="arr" aria-hidden="true">→</span></a></article>';
     }).join("");
+    /* YouTube refuses to play embeds that arrive without a referrer (Error 153).
+       We send one explicitly, and where a page cannot send one at all (a sandboxed
+       preview with an opaque origin) we open the video on YouTube instead. */
+    var canEmbed = location.protocol.indexOf("http") === 0 && location.origin && location.origin !== "null" &&
+      !/claude\.ai|claudeusercontent|anthropic/.test(location.hostname);
     reel.addEventListener("click", function (e) {
       var b = e.target.closest(".yt");
       if (!b || b.querySelector("iframe")) return;
       var id = b.getAttribute("data-yt");
+      if (!canEmbed) { window.open("https://www.youtube.com/watch?v=" + id, "_blank", "noopener"); return; }
       var f = document.createElement("iframe");
-      f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&modestbranding=1";
-      f.title = b.getAttribute("aria-label").replace("Play video: ", "");
-      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      f.src = "https://www.youtube.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&origin=" + encodeURIComponent(location.origin);
+      f.title = (b.getAttribute("aria-label") || "Video").replace("Play video: ", "");
+      f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
       f.allowFullscreen = true;
       b.innerHTML = ""; b.appendChild(f); b.removeAttribute("aria-label");
     });
