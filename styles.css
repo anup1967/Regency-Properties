@@ -9,17 +9,17 @@
   --canvas:#F8F5EE;          /* ivory page background */
   --band:#F2ECE0;            /* warm tonal band */
   --paper:#FFFFFF;           /* cards */
-  --ink:#1E1918;             /* primary text */
-  --muted:#5E554F;           /* secondary text */
+  --ink:#100C0B;             /* primary text */
+  --muted:#342C27;           /* secondary text */
   --burgundy:#7A2A22;        /* logo maroon: primary accent */
   --burgundy-dark:#5A1D17;   /* hover */
   --gold:#A88440;            /* hairlines, ornaments, progress bar */
-  --gold-text:#7A5C26;       /* gold for small text (passes WCAG AA on ivory) */
+  --gold-text:#664A18;       /* gold for small text (passes WCAG AA on ivory) */
   --green:#5E9E35;           /* logo green */
   --line:rgba(30,25,24,.12); /* hairlines */
   --line-strong:rgba(30,25,24,.85);
-  --serif:"Fraunces",Georgia,"Times New Roman",serif;
-  --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.1,1);
   --head:78px;
 }
@@ -27,9 +27,9 @@
 /* ---------- 2. Base ---------- */
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 12px)}
-body{margin:0;background:var(--canvas);color:var(--ink);font:16.5px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--canvas);color:var(--ink);font:500 16.5px/1.62 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.locked{overflow:hidden}
-h1,h2,h3{font-family:var(--serif);font-weight:400;font-variation-settings:"opsz" 144,"SOFT" 30;letter-spacing:-.02em;line-height:1.04;margin:0 0 .45em}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.012em;line-height:1.08;margin:0 0 .45em}
 h1{font-size:clamp(40px,5.4vw,76px)}
 h2{font-size:clamp(32px,4.2vw,58px)}
 h3{font-size:clamp(23px,2.1vw,29px);line-height:1.14}
@@ -46,7 +46,7 @@ button{font:inherit}
 .skip:focus{top:12px}
 
 /* Eyebrow labels */
-.label{font:600 11.5px/1.35 var(--sans);text-transform:uppercase;letter-spacing:.18em;color:var(--gold-text)}
+.label{font:700 11.5px/1.35 var(--sans);text-transform:uppercase;letter-spacing:.18em;color:var(--gold-text)}
 .label.orn{display:inline-flex;align-items:center;gap:12px}
 .label.orn::before{content:"";width:32px;height:1px;background:var(--gold);flex:none}
 
@@ -74,7 +74,7 @@ button{font:inherit}
 .brand-link{flex:none;text-decoration:none}
 .nav{margin-left:auto}
 .nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
-.nav a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--muted);padding-bottom:4px;background:linear-gradient(var(--gold),var(--gold)) left bottom/0% 1px no-repeat;transition:background-size .5s var(--ease),color .3s}
+.nav a{text-decoration:none;font-size:14.5px;font-weight:600;color:var(--ink);padding-bottom:4px;background:linear-gradient(var(--gold),var(--gold)) left bottom/0% 1px no-repeat;transition:background-size .5s var(--ease),color .3s}
 .nav a:hover{color:var(--ink);background-size:100% 1px}
 .head-cta{min-height:44px;padding:10px 20px;font-size:14px}
 .back{margin-left:auto;font-size:14.5px}
@@ -477,3 +477,11 @@ html:not(.map3d) .jstep{opacity:1}
 }
 html:not(.journey-on) .map-labels{opacity:.5;transition:opacity .8s}
 .journey-on .map-labels{opacity:1;transition:opacity .8s}
+
+/* =====================================================================
+   23. Legibility over the map: ivory halo behind text, not on buttons
+   ===================================================================== */
+:root{--halo:0 0 1px rgba(248,245,238,.95),0 0 8px rgba(248,245,238,.95),0 0 18px rgba(248,245,238,.9),0 0 30px rgba(248,245,238,.7)}
+main :is(h1,h2,h3,h4,p,li,dt,dd,blockquote,summary,figcaption,.label,.lead,.stats,.facts,.marquee span):not(.btn *){text-shadow:var(--halo)}
+main .btn,main .btn *{text-shadow:none}
+.marquee span{font-weight:600}
