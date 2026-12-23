@@ -11,14 +11,14 @@
   --paper:#FFFFFF;           /* cards */
   --ink:#1E1918;             /* primary text */
   --muted:#5E554F;           /* secondary text */
-  --burgundy:#5C1624;        /* primary accent */
-  --burgundy-dark:#420E18;   /* hover */
+  --burgundy:#7A2A22;        /* logo maroon: primary accent */
+  --burgundy-dark:#5A1D17;   /* hover */
   --gold:#A88440;            /* hairlines, ornaments, progress bar */
   --gold-text:#7A5C26;       /* gold for small text (passes WCAG AA on ivory) */
-  --green:#4E8B2F;           /* logo only */
+  --green:#5E9E35;           /* logo green */
   --line:rgba(30,25,24,.12); /* hairlines */
   --line-strong:rgba(30,25,24,.85);
-  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
   --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.1,1);
   --head:78px;
@@ -29,9 +29,9 @@
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 12px)}
 body{margin:0;background:var(--canvas);color:var(--ink);font:16.5px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.locked{overflow:hidden}
-h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;line-height:1.04;margin:0 0 .45em}
-h1{font-size:clamp(42px,5.8vw,80px)}
-h2{font-size:clamp(34px,4.6vw,62px)}
+h1,h2,h3{font-family:var(--serif);font-weight:400;font-variation-settings:"opsz" 144,"SOFT" 30;letter-spacing:-.02em;line-height:1.04;margin:0 0 .45em}
+h1{font-size:clamp(40px,5.4vw,76px)}
+h2{font-size:clamp(32px,4.2vw,58px)}
 h3{font-size:clamp(23px,2.1vw,29px);line-height:1.14}
 p{max-width:62ch}
 a{color:inherit}
@@ -70,7 +70,7 @@ button{font:inherit}
 .site-head.solid,.site-head.static{background:rgba(248,245,238,.95);backdrop-filter:saturate(1.2) blur(10px);border-color:var(--line)}
 .site-head.static{position:sticky}
 .site-head .wrap{display:flex;align-items:center;gap:28px;min-height:var(--head)}
-.brand{display:block;height:54px;width:auto}
+.brand{display:block;height:58px;width:auto}
 .brand-link{flex:none;text-decoration:none}
 .nav{margin-left:auto}
 .nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
@@ -426,3 +426,52 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
 .foot.short{background:rgba(242,236,224,.74)}
 @media(max-width:760px){.map-bg{opacity:.16}.map-bg svg{width:max(170vw,700px)}}
 @media (prefers-reduced-motion:reduce){.map-bg .ml{opacity:1}.map-bg .pin-ring{animation:none}}
+
+
+/* =====================================================================
+   22. 3D map, veil and the Ulwe journey
+   ===================================================================== */
+.map3d .map-bg{opacity:1}
+.map3d .map-bg canvas{display:block;width:100vw!important;height:100vh!important}
+.map-veil{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(248,245,238,.86),rgba(248,245,238,.80));transition:opacity 1.1s var(--ease)}
+.map3d .map-veil{display:block}
+.journey-on .map-veil{opacity:0}
+.map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mlab{position:absolute;left:0;top:0;white-space:nowrap;font:500 13px/1 var(--sans);letter-spacing:.06em;color:var(--ink);text-shadow:0 0 6px #F6F1E6,0 0 2px #F6F1E6;opacity:0;will-change:transform,opacity}
+.mlab.city{font:500 italic 22px var(--serif);letter-spacing:0}
+.mlab.sea{font:400 italic 20px var(--serif);color:#3F5A66;letter-spacing:.02em}
+.mlab.air,.mlab.bridge{font-size:11.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--gold-text)}
+.mlab.home{font:500 30px var(--serif);color:var(--burgundy)}
+.mlab.office{font:600 12px var(--sans);text-transform:uppercase;letter-spacing:.14em;color:#fff;background:var(--burgundy);padding:8px 12px;text-shadow:none}
+
+.journey{position:relative;height:420vh}
+.journey-stick{position:sticky;top:0;height:100vh;display:flex;align-items:center;pointer-events:none}
+.journey-card{pointer-events:auto;width:min(440px,100%);background:rgba(248,245,238,.93);backdrop-filter:blur(8px);border:1px solid var(--line);border-top:2px solid var(--gold);padding:clamp(24px,3vw,36px);margin-top:calc(var(--head) * .6)}
+.journey-card h2{font-size:clamp(30px,3.2vw,44px)}
+.jsteps{list-style:none;margin:20px 0 0;padding:0;position:relative}
+.jstep{padding:14px 0 14px 18px;border-left:1px solid var(--line);transition:opacity .6s var(--ease),border-color .6s}
+.jstep p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.jstep .btn{margin-top:14px;min-height:46px;font-size:14px}
+.js .jstep{opacity:.35}
+.js .jstep.on{opacity:1;border-left-color:var(--burgundy)}
+.jbar{height:2px;background:var(--line);margin-top:18px}
+.jbar i{display:block;height:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(var(--jp,0))}
+html:not(.map3d) .journey{height:auto}
+html:not(.map3d) .journey-stick{position:static;height:auto;padding:80px 0}
+html:not(.map3d) .jstep{opacity:1}
+@media(max-width:760px){
+  .journey-stick{align-items:flex-end;padding-bottom:84px}
+  .journey-card{padding:20px;margin-top:0}
+  .journey-card h2{font-size:28px}
+  .jstep{padding:10px 0 10px 14px}.jstep p{font-size:14px}
+  .mlab.city{font-size:17px}.mlab.home{font-size:24px}.mlab.sea{font-size:16px}
+}
+.journey-on .nudge{opacity:0!important;pointer-events:none}
+@media(max-width:760px){
+  .js .jstep:not(.on){display:none}
+  .js .jstep{border-left-color:var(--burgundy)}
+  .journey-card .label.orn{display:none}
+  .journey-card h2{font-size:24px;margin-bottom:0}
+  .jsteps{margin-top:10px}
+  .journey-card{background:rgba(248,245,238,.95)}
+}

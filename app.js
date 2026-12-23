@@ -215,8 +215,10 @@
   }
 
   /* ---------- 6c. Background map: load once, then let scroll drive it ---------- */
-  var mapBox = $("#mapbg"), map = null;
-  if (mapBox) {
+  var mapBox = $("#mapbg"), map = null, svgLoaded = false;
+  /* Flat SVG map: used only when the 3D map (map3d.js) cannot run */
+  window.loadSvgMap = function () {
+    if (!mapBox || svgLoaded) return; svgLoaded = true;
     fetch("assets/ulwe-map.svg").then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       if (!t) return;
       mapBox.innerHTML = t;
@@ -227,7 +229,26 @@
       if (reduce) map.labels.forEach(function (l) { l.classList.add("on"); });
       frame();
     }).catch(function () {});
+  };
+  // if the 3D module never starts (no WebGL, blocked CDN), fall back after a moment
+  setTimeout(function () { if (!document.documentElement.classList.contains("map3d")) window.loadSvgMap(); }, 3500);
+
+  /* Journey section: highlight each step and bring the map forward */
+  var journey = $("#journey");
+  if (journey) {
+    var steps = $$(".jstep", journey), jbar = $(".jbar", journey);
+    var jUpdate = function () {
+      var r = journey.getBoundingClientRect(), span = r.height - innerHeight;
+      var jp = span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
+      var inside = r.top < innerHeight * .35 && r.bottom > innerHeight * .65;
+      document.documentElement.classList.toggle("journey-on", inside);
+      if (jbar) jbar.style.setProperty("--jp", jp.toFixed(3));
+      var k = jp < .28 ? 0 : jp < .55 ? 1 : 2;
+      steps.forEach(function (s, i) { s.classList.toggle("on", i === k); });
+    };
+    addEventListener("scroll", jUpdate, { passive: true }); addEventListener("resize", jUpdate); jUpdate();
   }
+
   function driveMap(p, vh) {
     if (!map || reduce) return;
     var travel = Math.max(0, map.svg.getBoundingClientRect().height / (parseFloat(getComputedStyle(map.svg).getPropertyValue("--ms")) || 1.06) - vh);
