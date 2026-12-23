@@ -405,7 +405,7 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
    Fixed behind the whole page; app.js pans it, draws the route and
    reveals place names as you scroll.
    ===================================================================== */
-.map-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.22}
+.map-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.34}
 .map-bg svg{position:absolute;left:50%;top:0;width:max(118vw,980px);height:auto;transform-origin:50% 0;
   transform:translate3d(-50%,var(--my,0px),0) scale(var(--ms,1.06)) rotate(var(--mr,0deg));will-change:transform}
 .map-bg .ml{font:italic 500 26px var(--serif);fill:var(--gold-text);opacity:0;transition:opacity 1.2s var(--ease)}
@@ -433,7 +433,7 @@ html{scroll-padding-top:calc(var(--head) + var(--announce,0px) + 12px)}
    ===================================================================== */
 .map3d .map-bg{opacity:1}
 .map3d .map-bg canvas{display:block;width:100vw!important;height:100vh!important}
-.map-veil{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(248,245,238,.86),rgba(248,245,238,.80));transition:opacity 1.1s var(--ease)}
+.map-veil{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(248,245,238,.66),rgba(248,245,238,.58));transition:opacity 1.1s var(--ease)}
 .map3d .map-veil{display:block}
 .journey-on .map-veil{opacity:0}
 .map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -475,3 +475,5 @@ html:not(.map3d) .jstep{opacity:1}
   .jsteps{margin-top:10px}
   .journey-card{background:rgba(248,245,238,.95)}
 }
+html:not(.journey-on) .map-labels{opacity:.5;transition:opacity .8s}
+.journey-on .map-labels{opacity:1;transition:opacity .8s}
