@@ -79,6 +79,7 @@ airportw = np.clip(cv2.GaussianBlur(runway.astype(np.float32) / 255, (0, 0), 45 
 airport = airportw > .3
 
 n1, n2, n3 = noise(400), noise(140), noise(40, 3)
+plots = noise(22, 2)                                  # open plots, gardens and grounds between societies
 
 def C(h): return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 def mix(a, b, t): return a * (1 - t[..., None]) + b * t[..., None]
@@ -104,6 +105,9 @@ mang = ss(70, 8, dsea) * ss(.3, .55, n2) * (1 - urban * .8)
 g = mix(g, mangrove, np.clip(mang, 0, 1))
 u = ss(.2, .8, urban + (n3 - .5) * .35 + (n2 - .5) * .2)
 g = mix(g, mix(city, city2, n3), u)
+# lawns, gardens and playgrounds in the open plots between housing societies
+park = ss(.36, .26, plots) * ss(.25, .5, u)
+g = mix(g, mix(C("#9DB46E"), C("#B3C485"), n3), park * .85)
 g = mix(g, C("#DAD2C2"), airportw * (.75 + .25 * n3))
 g = mix(g, g * .94, n3 * .5)                              # fine grain
 beach = ss(4, 0, dsea) * (1 - mang)
@@ -127,7 +131,6 @@ sg = 40 * S
 jxx, jyy, jxy = (cv2.GaussianBlur(v, (0, 0), sg) for v in (gx * gx, gy * gy, gx * gy))
 theta = .5 * np.arctan2(2 * jxy, jxx - jyy)
 cluster = noise(90, 3)
-plots = noise(22, 2)                                  # open plots, gardens and grounds between societies
 bl = []
 SP = 7.0                                            # plot spacing, 70 m
 for wz in np.arange(minz, maxz, SP):
@@ -154,15 +157,22 @@ for wz in np.arange(minz, maxz, SP):
 # ---- trees: mangroves along the coast, groves in green areas ----
 tr = []
 tries = 0
-while len(tr) < 3200 and tries < 400000:
+while len(tr) < 6500 and tries < 900000:
     tries += 1
     x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
     i, j = int(y), int(x)
     if not landm[i, j] or airport[i, j] or road_near[i, j]: continue
-    if u[i, j] > .55 and rng.random() > .08: continue
-    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7)
+    if u[i, j] > .55 and park[i, j] < .3 and rng.random() > .06: continue
+    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7, park[i, j] * .75, (1 - urban[i, j]) * .012)
     if rng.random() > p: continue
-    tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(2.5, 5.5), 1), 1 if mang[i, j] > .4 else 0])
+    tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(1.6, 3.8), 1), 1 if mang[i, j] > .4 else 0])
+
+# ---- street trees lining the main roads in town ----
+town_edge = (cv2.dilate(town, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(7 * S) | 1, int(7 * S) | 1))) > 0) & ~(cv2.dilate(allroads, np.ones((3, 3), np.uint8)) > 0)
+ys, xs = np.nonzero(town_edge & landm & (u > .3) & ~airport)
+pick = rng.choice(len(xs), size=min(3500, len(xs)), replace=False) if len(xs) else []
+for k in pick:
+    tr.append([round(xs[k] / S + minx, 1), round(ys[k] / S + minz, 1), round(rng.uniform(1.4, 2.4), 1), 2])
 
 # ---- contact shadows under buildings and trees, baked into the ground ----
 ao = np.zeros((TH, TW), np.float32)
@@ -175,6 +185,55 @@ for x, z, r, m in tr:
 ao = np.clip(cv2.GaussianBlur(ao, (0, 0), 2.2 * S), 0, 1) * landm
 img = np.clip(img.astype(np.float32) * (1 - ao[..., None] * .38), 0, 255).astype(np.uint8)
 cv2.imwrite("assets/map-texture.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+
+# ---- outer ring: the land and sea carry on past the mapped area (mirrored, softened), so the map never ends in a blank edge ----
+P = 2600                                               # units added on every side
+k = .25
+small_img = cv2.resize(img, (int(TW * k), int(TH * k)), interpolation=cv2.INTER_AREA)
+small_m = cv2.resize(landm.astype(np.uint8) * 255, (int(TW * k), int(TH * k)), interpolation=cv2.INTER_AREA)
+pp = int(round(P * S * k))
+sh_, sw_ = small_m.shape
+# land/sea continue outwards from the edge, then soften into wobbly, natural coastlines
+om = cv2.copyMakeBorder(small_m, pp, pp, pp, pp, cv2.BORDER_REPLICATE).astype(np.float32) / 255
+OH, OW = om.shape
+yy, xx = np.mgrid[0:OH, 0:OW]
+dout = np.maximum(np.maximum(pp - xx, xx - (pp + sw_ - 1)), np.maximum(pp - yy, yy - (pp + sh_ - 1))).clip(0).astype(np.float32)
+def onoise(sc, octv=4):
+    out = np.zeros((OH, OW), np.float32); amp = 1; tot = 0
+    for o in range(octv):
+        n_ = max(2, int(max(OW, OH) / (sc / 2 ** o)))
+        out += cv2.resize(rng.random((n_, n_)).astype(np.float32), (OW, OH), interpolation=cv2.INTER_CUBIC) * amp; tot += amp; amp *= .5
+    return out / tot
+on1, on2 = onoise(300), onoise(90)
+grow = np.clip(dout / 60, 0, 1)
+g2 = ss(0, 220, dout)
+mb = cv2.GaussianBlur(om, (0, 0), 18) * (1 - g2) + cv2.GaussianBlur(om, (0, 0), 140) * g2
+outer_land = (mb + (on1 - .5) * .7 * grow + (on2 - .5) * .25 * grow) > .5
+inner = dout == 0
+land_o = np.where(inner, om > .5, outer_land)
+# colours: soft generic fields and groves; sea deepens away from the shore
+dl = cv2.distanceTransform((~land_o).astype(np.uint8), cv2.DIST_L2, 5) / (S * k)
+fields = mix(mix(C("#D3D2A4"), C("#BFC48E"), ss(.35, .7, on1)), C("#98AD72"), ss(.6, .8, on2 * .6 + on1 * .4))
+fields = mix(fields, C("#DCCB9E"), ss(.42, .22, on2) * .7)
+seac = mix(mix(C("#9FC3BE"), C("#7FA9BA"), ss(8, 90, dl)), C("#5F8DA6"), ss(90, 420, dl))
+oimg = np.where(land_o[..., None], fields, seac)
+# near the seam, carry the map's own edge colours outwards so there is no visible border
+rep = cv2.copyMakeBorder(small_img, pp, pp, pp, pp, cv2.BORDER_REPLICATE).astype(np.float32)
+rep = cv2.GaussianBlur(rep, (0, 0), 6)
+rep_ok = (land_o == (cv2.copyMakeBorder(small_m, pp, pp, pp, pp, cv2.BORDER_REPLICATE) > 127))
+wseam = (1 - ss(0, 70, dout)) * rep_ok
+oimg = mix(oimg, rep, wseam)
+oimg[pp:pp + sh_, pp:pp + sw_] = small_img
+# a soft blend across the seam
+seam = ss(0, 25, dout) * (1 - inner)
+oimg = np.clip(oimg, 0, 255).astype(np.uint8)
+om = (land_o * 255).astype(np.uint8)
+om = cv2.GaussianBlur(om, (0, 0), 1.0)
+oimg = cv2.resize(oimg, (2048, int(2048 * OH / OW)), interpolation=cv2.INTER_AREA)
+om = cv2.resize(om, (1024, int(1024 * OH / OW)), interpolation=cv2.INTER_AREA)
+cv2.imwrite("assets/map-outer.jpg", cv2.cvtColor(oimg, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 80, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+cv2.imwrite("assets/map-outer-mask.png", om)
+d["outer"] = {"min": [round(minx - P, 2), round(minz - P, 2)], "size": [round(TW / S + 2 * P, 2), round(TH / S + 2 * P, 2)]}
 
 d["tex"] = {"w": TW, "h": TH, "size": [round(TW / S, 2), round(TH / S, 2)]}
 # buildings go to a compact binary file: int16 x*4, z*4, w*10, d*10, h*10, rot*1000
