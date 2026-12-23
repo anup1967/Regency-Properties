@@ -584,3 +584,56 @@ html.lenis,html.lenis body{height:auto}
 .finder-row{grid-template-columns:1.3fr 1.1fr 1.25fr auto}
 .hero>.wrap{width:100%}
 @media(max-width:900px){.hero::before{background:linear-gradient(180deg,rgba(248,245,238,.92) 0%,rgba(248,245,238,.84) 70%,rgba(248,245,238,.6) 100%)}}
+
+/* =====================================================================
+   26. Glass header, framed map hero (photo-window style), clouds
+   ===================================================================== */
+.site-head>.wrap{background:rgba(255,255,255,.42);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 34px -16px rgba(40,22,14,.28),inset 0 1px 0 rgba(255,255,255,.8)}
+.yt-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-weight:600;font-size:14.5px;color:var(--ink);padding:8px 12px;border-radius:10px;transition:background .3s}
+.yt-link svg{width:22px;height:22px}
+.yt-link:hover{background:rgba(255,255,255,.6)}
+@media(max-width:1180px){.yt-link span{display:none}}
+@media(max-width:900px){.site-head .yt-link{margin-left:auto}}
+
+/* hero: headline row, then the live map in a rounded window */
+.hero{overflow:hidden;min-height:0;display:block;padding-bottom:0}
+.hero::before{display:none}
+.hero-top{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:clamp(26px,3vw,40px)}
+.hero-top h1{margin:0;font-size:clamp(40px,5vw,72px)}
+.hero-top .lead{margin:0 0 22px;font-size:clamp(16px,1.25vw,18px)}
+.hero-top .eyebrow{white-space:normal}
+.hero-window{position:relative;height:clamp(440px,64vh,700px);border-radius:24px;
+  box-shadow:0 0 0 200vmax var(--canvas),inset 0 0 0 1px rgba(168,132,64,.45),inset 0 -120px 120px -60px rgba(20,14,10,.18)}
+.hero-on .map-veil{opacity:0}
+.hw-chip{position:absolute;left:22px;top:22px;display:inline-flex;align-items:center;gap:8px;font:600 13px var(--sans);color:var(--ink);
+  background:rgba(255,255,255,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 14px}
+.hw-chip i{width:8px;height:8px;border-radius:50%;background:#2FA65A;box-shadow:0 0 0 0 rgba(47,166,90,.6);animation:livePulse 2s infinite}
+@keyframes livePulse{70%{box-shadow:0 0 0 9px rgba(47,166,90,0)}100%{box-shadow:0 0 0 0 rgba(47,166,90,0)}}
+.hw-card{position:absolute;right:22px;top:22px;width:300px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-radius:16px;
+  padding:20px 22px;box-shadow:0 24px 50px -24px rgba(30,20,14,.45);border:1px solid rgba(255,255,255,.8)}
+.hw-card .label{margin:0 0 6px}
+.hw-card b{display:block;font:600 22px/1.2 var(--serif);margin-bottom:6px}
+.hw-card p{font-size:14px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.hw-card dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;border-top:1px solid var(--line);padding-top:12px}
+.hw-card dt{font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-text)}
+.hw-card dd{margin:3px 0 0;font:600 18px var(--serif);color:var(--burgundy)}
+.hero-window .finder{position:absolute;left:22px;bottom:22px;margin:0;max-width:min(900px,calc(100% - 44px))}
+.hero-window .finder-tabs{background:rgba(255,255,255,.9);backdrop-filter:blur(12px)}
+.hero-window .finder-note{display:none}
+.hero .stats{margin:28px 0 40px}
+@media(max-width:1100px){.hw-card{display:none}}
+@media(max-width:900px){
+  .hero-top{grid-template-columns:1fr;align-items:start;gap:18px}
+  .hero-window{height:auto;min-height:58vh;border-radius:18px;padding:0;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero-window .finder{position:relative;left:auto;bottom:auto;margin:12px;max-width:none}
+}
+
+/* white-out while the camera passes through the cloud layer */
+.cloud-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.96),rgba(246,243,236,.9) 70%,rgba(240,236,228,.86))}
+
+/* footer contact: email wraps at the @, columns sized to their content */
+[data-email]{overflow-wrap:normal;word-break:normal}
+.hero-top,.hero .stats{position:relative;z-index:2}
+.cloud-fly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

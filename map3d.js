@@ -44,7 +44,7 @@ async function start() {
   scene.background = skyTex;
   scene.fog = new THREE.Fog(IVORY, 1800, 5200);
 
-  const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 5, 9000);
+  const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 5, 22000);
 
   scene.add(new THREE.HemisphereLight("#F1F6F8", "#B9A47C", 1.05));
   const sun = new THREE.DirectionalLight("#FFF0D6", 1.9);
@@ -413,6 +413,47 @@ async function start() {
   const plane = makePlane(), plane2 = makePlane();
   const approachStart = rA.clone().addScaledVector(dir, -1400).setY(260);
 
+  /* ---------- clouds: a soft layer the camera descends through on arrival and rises back into at the end ---------- */
+  const cloudTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
+    for (let i = 0; i < 26; i++) {               // a cauliflower puff: many soft lobes, denser in the middle
+      const a = Math.random() * Math.PI * 2, d = Math.random() * 120;
+      const x = 256 + Math.cos(a) * d * 1.4, y = 270 + Math.sin(a) * d * .7, r = 70 + Math.random() * 90;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(.55, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    }
+    const sh = g.createLinearGradient(0, 200, 0, 420);   // a soft grey underside
+    sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(120,128,140,.18)");
+    g.globalCompositeOperation = "source-atop"; g.fillStyle = sh; g.fillRect(0, 0, 512, 512);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+    // fly-through cloud layer drawn in screen space: puffs rush past as the camera descends, and gather again as it climbs
+  const CLOUD_LO = 2000, CLOUD_HI = 3400;
+  const fly = document.createElement("canvas"); fly.className = "cloud-fly"; box.appendChild(fly);
+  const fctx = fly.getContext("2d");
+  const puffs = Array.from({ length: small ? 30 : 48 }, () => ({
+    x: (Math.random() - .5) * 2.6, y: (Math.random() - .5) * 1.7, d: .12 + Math.random() * .95, s: .35 + Math.random() * .5,
+  })).sort((a, b) => b.d - a.d);
+  let flyW = 0, flyH = 0, flyShown = false;
+  const drawClouds = (flight, t) => {
+    const r = Math.min(devicePixelRatio, 1.25), W2 = innerWidth, H2 = innerHeight;
+    if (flyW !== W2 || flyH !== H2) { fly.width = W2 * r; fly.height = H2 * r; flyW = W2; flyH = H2; }
+    if (flight <= .001) { if (flyShown) { fctx.clearRect(0, 0, fly.width, fly.height); flyShown = false; } return; }
+    flyShown = true;
+    fctx.setTransform(r, 0, 0, r, 0, 0); fctx.clearRect(0, 0, W2, H2);
+    const img = cloudTex.image, sc = Math.max(W2, H2);
+    for (const p of puffs) {
+      const z = p.d - (1 - flight) * 1.08;
+      if (z <= .03) continue;
+      const size = p.s / z * sc * .55, x = W2 / 2 + (p.x + Math.sin(t * .05 + p.d * 9) * .03) / z * W2 * .32, y = H2 / 2 + p.y / z * H2 * .32;
+      fctx.globalAlpha = Math.min(1, z / .14) * Math.min(1, (1.3 - z) * 1.6) * .92;
+      fctx.drawImage(img, x - size / 2, y - size * .35, size, size * .7);
+    }
+    fctx.globalAlpha = 1;
+  };
+  const cloudVeil = document.querySelector(".cloud-veil"), mapVeil = document.querySelector(".map-veil");
+
   /* ---------- labels (HTML, projected each frame) ---------- */
   const labelLayer = document.createElement("div"); labelLayer.className = "map-labels"; box.appendChild(labelLayer);
   const labels = data.labels.map((l) => {
@@ -431,6 +472,7 @@ async function start() {
     office:   [[ px + 240, 270, pz + 430], [ px - 10, 14, pz - 30]],
     orbit:    [[ 760, 520, 260], [ 80, 0, -220]],
     top:      [[  60, 2600, 700], [  0, 0, -350]],
+    sky:      [[ 300, 3500, 1500], [-150, 0, -350]],
   };
   const cam = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, route: 0, focus: 0, shift: 0 };
   const setK = (k) => { const [[a, b, c], [d, e, f]] = K[k]; return { px: a, py: b, pz: c, tx: d, ty: e, tz: f }; };
@@ -457,7 +499,8 @@ async function start() {
         .to({}, { duration: .6 });
       gsap.timeline({ scrollTrigger: { trigger: journey, start: "bottom bottom", endTrigger: document.body, end: "bottom bottom", scrub: true } })
         .to(camC, { ...setK("orbit"), shift: 0, ease: "power1.inOut" })
-        .to(camC, { ...setK("top"), focus: 0, ease: "power1.inOut" });
+        .to(camC, { ...setK("top"), focus: 0, ease: "power1.inOut" })
+        .to(camC, { ...setK("sky"), ease: "power2.in" });          // back up into the clouds at the end of the page
       pickCam = () => {
         const r = journey.getBoundingClientRect();
         Object.assign(cam, r.top > 0 ? camA : r.bottom > innerHeight + 1 ? camB : camC);
@@ -473,6 +516,16 @@ async function start() {
   const tmp = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3();
   const rA6 = rA.clone().setY(6), rB6 = rB.clone().setY(6);
   // the camera eases towards the scroll position instead of jumping, so motion stays fluid
+  // arrival: the camera starts above the clouds and descends into the city
+  const intro = { k: reduce || !gsap ? 0 : 1 };
+  const SKY = setK("sky");
+  if (intro.k) gsap.to(intro, { k: 0, duration: 4.2, delay: .25, ease: "power2.inOut" });
+  const applyIntro = () => {
+    if (intro.k <= 0) return;
+    const e = intro.k;
+    for (const key of ["px", "py", "pz", "tx", "ty", "tz"]) cam[key] += (SKY[key] - cam[key]) * e;
+  };
+  applyIntro();
   const view = Object.assign({}, cam);
   const jcard = document.querySelector(".journey-card"), shead = document.querySelector(".site-head");
   let cardR = { right: 0, top: innerHeight }, headB = 0, frameNo = 0;
@@ -490,7 +543,7 @@ async function start() {
       const next = ft > 24 ? Math.max(1, dpr - .25) : ft < 15 ? Math.min(DPR_MAX, dpr + .25) : dpr;
       if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); }
     }
-    pickCam();
+    pickCam(); applyIntro();
     const k = reduce ? 1 : 1 - Math.exp(-dt * 3.2);
     for (const key of KEYS) view[key] += (cam[key] - view[key]) * k;
     camera.position.set(view.px, view.py, view.pz);
@@ -507,6 +560,17 @@ async function start() {
     }
     if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset(innerWidth, innerHeight, ox, oy, innerWidth, innerHeight); else camera.clearViewOffset();
     seaMat.uniforms.uTime.value = reduce ? 0 : t;
+    const flight = Math.min(1, Math.max(0, (view.py - CLOUD_LO) / (CLOUD_HI - CLOUD_LO)));
+    drawClouds(flight, t);
+    // at the end of the page, thin the page's ivory veil so the clouds are seen gathering
+    if (mapVeil && !document.documentElement.classList.contains("hero-on")) {
+      const vo = flight > .01 ? (1 - flight * .8).toFixed(3) : "";
+      if (mapVeil.style.opacity !== vo) mapVeil.style.opacity = vo;
+    } else if (mapVeil && mapVeil.style.opacity) mapVeil.style.opacity = "";
+    if (cloudVeil) {
+      const o = flight * flight * .55;
+      if (Math.abs(o - (cloudVeil._o || 0)) > .005) { cloudVeil.style.opacity = o.toFixed(3); cloudVeil._o = o; }
+    }
     routeGeo.setDrawRange(0, Math.floor(routeCount * Math.min(1, view.route) / 6) * 6);
     // traffic along Atal Setu
     for (let i = 0; i < CARS; i++) {
@@ -549,6 +613,7 @@ async function start() {
       let op = on ? Math.max(0, Math.min(1, 1.6 - dist / 2600)) : 0;
       if (l.k === "office") op = on ? view.focus : 0;
       if (l.k === "home") op *= 1 - view.focus;          // the office tag takes over close up
+      op *= 1 - Math.min(1, flight * 1.6);
       const os = op.toFixed(2); if (l.os !== os) { l.el.style.opacity = os; l.os = os; }
       if (op > 0) {
         let sx = (tmp.x + 1) / 2 * w;

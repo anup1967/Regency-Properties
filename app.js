@@ -44,7 +44,7 @@
     a.href = "tel:" + p.replace(/\s/g, "");
     if (!a.hasAttribute("data-keep")) a.textContent = p.replace(/^\+91\s*/, "");
   });
-  $$("[data-email]").forEach(function (a) { if (S.email) { a.href = "mailto:" + S.email; a.textContent = S.email; } });
+  $$("[data-email]").forEach(function (a) { if (S.email) { a.href = "mailto:" + S.email; a.innerHTML = ""; var p = S.email.split("@"); a.append(p[0], document.createElement("wbr"), "@" + p[1]); } });
   $$("[data-address]").forEach(function (el) { if (S.address) el.textContent = S.address; });
   $$("[data-youtube]").forEach(function (a) { if (S.youtube) a.href = S.youtube; });
   $$("[data-website]").forEach(function (a) { if (S.website) a.href = S.website; });

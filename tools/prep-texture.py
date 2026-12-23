@@ -163,19 +163,21 @@ while len(tr) < 15000 and tries < 2500000:
     i, j = int(y), int(x)
     if not landm[i, j] or airport[i, j] or road_near[i, j]: continue
     if u[i, j] > .55 and park[i, j] < .3 and rng.random() > .06: continue
-    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7, park[i, j] * .75, (1 - urban[i, j]) * (.05 + .25 * ss(.55, .8, n3[i, j])))
+    p = max(mang[i, j] * .9, ss(.62, .85, n2[i, j] * .6 + n1[i, j] * .4) * (1 - urban[i, j]) * .7, park[i, j] * .75, (1 - urban[i, j]) * (.008 + .4 * ss(.6, .82, n3[i, j]) * ss(.45, .7, n2[i, j])))
     if rng.random() > p: continue
     tr.append([round(x / S + minx, 1), round(y / S + minz, 1), round(rng.uniform(1.6, 3.8), 1), 1 if mang[i, j] > .4 else 0])
 
 # ---- villages: small clusters of low houses with gardens across the open countryside ----
 vill = np.zeros((TH, TW), np.float32)
 nv = 0; tries = 0
-while nv < 480 and tries < 300000:
+road_dist = cv2.distanceTransform((allroads == 0).astype(np.uint8), cv2.DIST_L2, 5) / S
+while nv < 170 and tries < 400000:
     tries += 1
     x, y = rng.random() * (TW - 1), rng.random() * (TH - 1)
     i, j = int(y), int(x)
     if not landm[i, j] or airport[i, j] or u[i, j] > .2 or dsea[i, j] < 25 or mang[i, j] > .3: continue
     if (vill[max(0, i - 3):i + 4, max(0, j - 3):j + 4] > 0).any(): continue
+    if not (8 < road_dist[i, j] < 45): continue                 # villages grow along the roads
     cx, cz = x / S + minx, y / S + minz
     if math.hypot(cx, cz) < 40: continue
     nv += 1
@@ -192,7 +194,7 @@ while nv < 480 and tries < 300000:
         a_ = rng.uniform(0, 2 * math.pi); r_ = R * (.6 + .6 * rng.random())
         tr.append([round(cx + math.cos(a_) * r_, 1), round(cz + math.sin(a_) * r_, 1), round(rng.uniform(1.5, 3), 1), 0])
 vill = cv2.GaussianBlur(vill, (0, 0), 3 * S)
-img = np.clip(mix(img.astype(np.float32), C("#D8D1C1"), vill * .55 * landm), 0, 255).astype(np.uint8)
+img = np.clip(mix(img.astype(np.float32), C("#D9D3C4"), vill * .3 * landm), 0, 255).astype(np.uint8)
 
 # ---- street trees lining the main roads in town ----
 town_edge = (cv2.dilate(town, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(7 * S) | 1, int(7 * S) | 1))) > 0) & ~(cv2.dilate(allroads, np.ones((3, 3), np.uint8)) > 0)
@@ -212,12 +214,12 @@ for k_, cc in enumerate(crops):
     m_ = ((plotv >= k_ / len(crops)) & (plotv < (k_ + 1) / len(crops))).astype(np.float32)
     fieldc += m_[..., None] * cc
 rural = landm * (1 - ss(.15, .4, u)) * (1 - airportw) * (1 - mang) * (1 - vill)
-img = np.clip(mix(img.astype(np.float32), fieldc, rural * .45), 0, 255).astype(np.uint8)
+img = np.clip(mix(img.astype(np.float32), fieldc, rural * .3), 0, 255).astype(np.uint8)
 canopy = np.zeros((TH, TW), np.float32)
 for x, z, r, m in tr:
     cv2.circle(canopy, (int(round((x - minx) * S * 16)), int(round((z - minz) * S * 16))), max(1, int(r * 1.15 * S * 16)), 1.0, -1, cv2.LINE_AA, 4)
 canopy = cv2.GaussianBlur(canopy, (0, 0), .7) * landm
-img = np.clip(mix(img.astype(np.float32), C("#6F8A4E"), canopy * .7), 0, 255).astype(np.uint8)
+img = np.clip(mix(img.astype(np.float32), C("#6F8A4E"), canopy * .55), 0, 255).astype(np.uint8)
 
 # ---- contact shadows under buildings and trees, baked into the ground ----
 ao = np.zeros((TH, TW), np.float32)
