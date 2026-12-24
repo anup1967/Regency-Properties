@@ -128,7 +128,8 @@
       id: slug(o.id || o.title || "offer-" + (i + 1)), title: String(o.title || "").trim() || "Course", type: String(o.type || "").trim() || "Course",
       details: String(o.details || "").trim(), mrp: num(o.mrp), price: num(o.price), ends: parseWhen(o.ends),
       offerLink: String(o.offerLink || "").trim(), regularLink: String(o.regularLink || "").trim(),
-      close: /clos|stop|hide/i.test(o.afterEnd || ""), show: yes(o.show)
+      close: /clos|stop|hide/i.test(o.afterEnd || ""), show: o.show === false ? false : yes(o.show),
+      includes: Array.isArray(o.includes) ? o.includes.filter(Boolean) : [], video: String(o.video || ""), thumb: String(o.thumbUrl || "")
     };
   }
   function parseCSV(text) {
@@ -196,6 +197,25 @@
       pay.innerHTML = (!live && o.close ? "Enrolment closed · ask on WhatsApp" : "Enrol on WhatsApp") + arrow;
     }
   }
+  var ytId = function (u) { var m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ""; };
+  var picOf = function (o) { return o.thumb || (ytId(o.video) ? "https://i.ytimg.com/vi/" + ytId(o.video) + "/hqdefault.jpg" : ""); };
+  function renderMedia(o) {
+    // pay page: the offer's picture (plays its video when tapped) and what's included
+    var box = $("#ofrMedia"), inc = $("#ofrInc");
+    if (box) {
+      var pic = picOf(o), vid = ytId(o.video);
+      box.hidden = !pic;
+      box.innerHTML = pic ? '<button type="button" class="ofr-pic"' + (vid ? "" : " disabled") + ' aria-label="' + (vid ? "Play the video" : esc(o.title)) + '"><img src="' + esc(pic) + '" alt="" loading="lazy">' + (vid ? '<span class="ofr-play" aria-hidden="true"></span>' : "") + "</button>" : "";
+      var b = $(".ofr-pic", box);
+      if (b && vid) b.addEventListener("click", function () {
+        var f = document.createElement("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + vid + "?autoplay=1&rel=0&playsinline=1";
+        f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.title = o.title; f.setAttribute("allowfullscreen", "");
+        b.replaceWith(f);
+      }, { once: true });
+    }
+    if (inc) { inc.hidden = !o.includes.length; inc.innerHTML = o.includes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join(""); }
+  }
   function renderList() {
     var box = $("#offers"); if (!box) return;
     var vis = offers.filter(function (o) { return o.show && !(o.close && !(o.ends > now())); });
@@ -203,7 +223,8 @@
     box.hidden = false;
     box.innerHTML = '<p class="label">Upcoming courses and webinars</p><div class="offer-grid">' + vis.map(function (o) {
       var live = o.ends > now(), deal = live && o.mrp > o.price;
-      return '<a class="offer-card" href="pay.html?offer=' + encodeURIComponent(o.id) + '"><span class="label">' + esc(o.type) + '</span><h3>' + esc(o.title) + '</h3>' +
+      var pic = picOf(o);
+      return '<a class="offer-card" href="pay.html?offer=' + encodeURIComponent(o.id) + '">' + (pic ? '<span class="oc-pic"><img src="' + esc(pic) + '" alt="" loading="lazy"></span>' : "") + '<span class="label">' + esc(o.type) + '</span><h3>' + esc(o.title) + '</h3>' +
         (o.details ? '<p class="muted">' + esc(o.details) + '</p>' : "") +
         '<span class="op num">' + (deal ? "<s>" + inr(o.mrp) + "</s> " : "") + inr(live ? o.price : o.mrp || o.price) + '</span>' +
         (live ? '<span class="ocd">Offer ends in <b class="num" data-ocd="' + esc(o.id) + '">--</b></span>' : '<span class="ocd">Regular fee</span>') +
@@ -219,6 +240,7 @@
     var ends = $("[data-cd-ends]"); if (ends) ends.textContent = endsText(o) ? "Valid until " + endsText(o) : "";
     $$("[data-cd-over]").forEach(function (el) { el.setAttribute("data-cd-over", o.close ? "Enrolment for this offer has closed." : "The offer has concluded. The regular fee applies."); });
     renderList();
+    if (isPay) renderMedia(o);
     wasLive = {};
     tick();
     if (!timer) timer = setInterval(tick, 1000);
@@ -252,7 +274,15 @@
     });
   }
   offers = defaults.map(normalise);
-  if (S.offersSheet) {
+  if (S.offersApi) {
+    // courses and webinars the owner adds on his private page (admin.html)
+    var fin = false, take = function (list) { if (fin) return; fin = true; if (list && list.length) offers = list.map(normalise); apply(); };
+    setTimeout(function () { take(null); }, 3500);
+    fetch(S.offersApi.replace(/\/+$/, "") + "/offers").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      var list = (d.offers || []).map(function (o) { o.thumbUrl = o.thumb ? d.img + o.thumb : ""; return o; });
+      if (fin && list.length) { offers = list.map(normalise); apply(); } else take(list);
+    }).catch(function () { take(null); });
+  } else if (S.offersSheet) {
     // the owner's sheet; if it can't be reached in time, the offers in config.js stand in
     var done = false, use = function (list) { if (done) return; done = true; if (list && list.length) offers = list.map(normalise); apply(); };
     setTimeout(function () { use(null); }, 3500);

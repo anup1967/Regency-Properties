@@ -1,4 +1,7 @@
-# Courses, webinars and their timers (owner's Google Sheet)
+# (Older option) Courses and webinars from a Google Sheet
+
+The owner page (tools/OWNER-PAGE.md) replaces this. Kept only as an alternative.
+
 
 The website reads every course and webinar (title, prices, offer end time and TagMango links)
 from a Google Sheet that Atish edits himself. No code changes are needed after the first setup.

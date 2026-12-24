@@ -778,3 +778,16 @@ html.flight .map-bg canvas.fl{display:block;width:100%!important;height:100%!imp
 @media(max-width:760px){.om-frame,.office-map iframe{aspect-ratio:4/3}.om-bar{padding:16px}.om-acts{width:100%}.om-acts .btn{flex:1;justify-content:center}}
 /* phones: sections far off screen skip layout and painting until they come near */
 html.lite main > section:not(.hero):not(#journey){content-visibility:auto;contain-intrinsic-size:auto 900px}
+/* pay page: offer picture / video and what's included */
+.ofr-media{margin:0 0 14px;border-radius:12px;overflow:hidden;background:#E8E2D5}
+.ofr-media iframe,.ofr-pic{display:block;width:100%;aspect-ratio:16/9;border:0}
+.ofr-pic{position:relative;padding:0;cursor:pointer;background:none}
+.ofr-pic:disabled{cursor:default}
+.ofr-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ofr-play{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(122,42,34,.92);box-shadow:0 10px 24px -8px rgba(0,0,0,.5)}
+.ofr-play::after{content:"";position:absolute;left:25px;top:19px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #fff}
+.ofr-inc{margin:8px 0 14px;padding:0;list-style:none}
+.ofr-inc li{position:relative;padding:5px 0 5px 22px;border-bottom:1px solid rgba(30,25,24,.08);font-size:14.5px}
+.ofr-inc li::before{content:"";position:absolute;left:2px;top:12px;width:9px;height:5px;border-left:2px solid var(--green,#5E9E35);border-bottom:2px solid var(--green,#5E9E35);transform:rotate(-45deg)}
+.oc-pic{display:block;margin:-18px -18px 8px;aspect-ratio:16/9;overflow:hidden;border-radius:12px 12px 0 0;background:#E8E2D5}
+.oc-pic img{width:100%;height:100%;object-fit:cover;display:block}

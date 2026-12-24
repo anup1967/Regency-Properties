@@ -6,9 +6,9 @@
 window.SITE = {
 
   /* ---- Courses and webinars ----
-     The owner sets these himself in a Google Sheet (see tools/OFFERS-SHEET.md). Paste the sheet's
-     "Publish to web" CSV link here; the site then reads timers, prices and payment links from it.
-     The offers below are only used until the sheet is connected, or if it can't be reached. */
+     The owner adds and edits these himself on his private page, admin.html (PIN sign-in).
+     The offers below are only used until he adds his first one, or if his list can't be reached. */
+  offersApi: "https://regency-offers.anupingole47.workers.dev",   // the owner's private page (admin.html) saves here
   offersSheet: "",
   offers: [
     {
