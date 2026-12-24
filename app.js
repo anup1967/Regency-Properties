@@ -12,6 +12,15 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Layout is measured once and again only when the page changes size; scrolling then only does
+     arithmetic and writes styles, never reads layout, so every frame stays cheap. */
+  var measurers = [], mq0 = false;
+  var onMeasure = function (fn) { measurers.push(fn); fn(); };
+  var remeasure = function () { if (mq0) return; mq0 = true; requestAnimationFrame(function () { mq0 = false; measurers.forEach(function (fn) { fn(); }); }); };
+  addEventListener("resize", remeasure); addEventListener("load", remeasure);
+  if (window.ResizeObserver) document.addEventListener("DOMContentLoaded", function () { new ResizeObserver(remeasure).observe(document.body); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+  var docH = 0; onMeasure(function () { docH = document.documentElement.scrollHeight; });
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   /* ---------- 1. Trusted clock ----------
@@ -48,6 +57,19 @@
   $$("[data-address]").forEach(function (el) { if (S.address) el.textContent = S.address; });
   $$("[data-youtube]").forEach(function (a) { if (S.youtube) a.href = S.youtube; });
   $$("[data-website]").forEach(function (a) { if (S.website) a.href = S.website; });
+  /* office map: directions link, and Google Maps loads only when the preview is tapped */
+  var mq = encodeURIComponent(S.mapsQuery || ("Regency Properties, " + (S.address || "Sector 20, Ulwe, Navi Mumbai")));
+  $$("[data-directions]").forEach(function (a) { a.href = "https://www.google.com/maps/dir/?api=1&destination=" + mq; });
+  $$("[data-maplink]").forEach(function (a) { a.href = S.mapsLink || "https://www.google.com/maps/search/?api=1&query=" + mq; });
+  $$("[data-map-load]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var f = document.createElement("iframe");
+      f.src = "https://www.google.com/maps?q=" + mq + "&z=17&output=embed";
+      f.title = "Regency Properties office on Google Maps"; f.loading = "lazy"; f.referrerPolicy = "no-referrer-when-downgrade";
+      f.setAttribute("allowfullscreen", "");
+      b.replaceWith(f);
+    }, { once: true });
+  });
   $$("[data-checkout]").forEach(function (a) { a.href = S.checkoutUrl || "#"; });
   $$("[data-course]").forEach(function (el) { el.textContent = S.course || ""; });
 
@@ -354,7 +376,7 @@
       var on = heroH - scrollY > innerHeight * .35;
       if (on !== wasOn) { document.documentElement.classList.toggle("hero-on", on); wasOn = on; }
     };
-    measureHero(); addEventListener("resize", measureHero); addEventListener("load", measureHero);
+    onMeasure(function () { measureHero(); heroOn(); });
     addEventListener("scroll", function () { if (!heroQ) { heroQ = true; requestAnimationFrame(heroOn); } }, { passive: true }); heroOn();
   }
 
@@ -364,7 +386,7 @@
     var shown = false;
     var check = function () {
       if (shown) return;
-      var h = document.documentElement.scrollHeight - innerHeight;
+      var h = docH - innerHeight;
       if (h > 0 && scrollY / h > 0.45 && !document.body.classList.contains("locked")) {
         shown = true; nudge.hidden = false;
         requestAnimationFrame(function () { nudge.classList.add("show"); });
@@ -376,7 +398,8 @@
       setTimeout(function () { nudge.hidden = true; }, 600);
     };
     // tuck the card away whenever the visitor is back at the top of the page
-    var atTop = function () { document.documentElement.classList.toggle("at-top", scrollY < innerHeight * .7); };
+    var topWas = null;
+    var atTop = function () { var t = scrollY < innerHeight * .7; if (t !== topWas) { document.documentElement.classList.toggle("at-top", t); topWas = t; } };
     addEventListener("scroll", atTop, { passive: true }); atTop();
     $(".nudge-x", nudge).addEventListener("click", hideNudge);
     $("a", nudge).addEventListener("click", function () { mem.set("rp-nudge"); });
@@ -413,16 +436,17 @@
       pics = $$(".jpics i", journey);
       pics.forEach(function (p) { p.style.backgroundImage = "url(" + p.getAttribute("data-bg") + ")"; });
     };
-    var jQ = false;
+    var jQ = false, jT = 0, jHt = 0, jIn = null, jK = -1, jPs = "";
+    onMeasure(function () { var r = journey.getBoundingClientRect(); jT = r.top + scrollY; jHt = r.height; });
     var jUpdate = function () {
       jQ = false; picsOn();
-      var r = journey.getBoundingClientRect(), span = r.height - innerHeight;
-      var jp = span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
-      var inside = r.top < innerHeight * .35 && r.bottom > innerHeight * .65;
-      document.documentElement.classList.toggle("journey-on", inside);
-      if (jbar) jbar.style.setProperty("--jp", jp.toFixed(3));
+      var top = jT - scrollY, vh = innerHeight, span = jHt - vh;
+      var jp = span > 0 ? Math.max(0, Math.min(1, -top / span)) : 0;
+      var inside = top < vh * .35 && top + jHt > vh * .65;
+      if (inside !== jIn) { document.documentElement.classList.toggle("journey-on", inside); jIn = inside; }
+      var ps = jp.toFixed(3); if (jbar && ps !== jPs) { jbar.style.setProperty("--jp", ps); jPs = ps; }
       var k = jp < .28 ? 0 : jp < .55 ? 1 : 2;
-      steps.forEach(function (s, i) { s.classList.toggle("on", i === k); });
+      if (k !== jK) { steps.forEach(function (s, i) { s.classList.toggle("on", i === k); }); jK = k; }
       if (pics.length) {
         // each picture slowly pushes in and drifts while it is on screen, then crossfades to the next
         var seg = jp * 3;
@@ -485,24 +509,31 @@
     targets.forEach(function (el) { io.observe(el); });
   }
 
-  var ticking = false;
+  var ticking = false, solid = null, scrubG = [], parG = [];
+  onMeasure(function () {
+    var y = scrollY;
+    scrubG = scrub.map(function (s) { var r = s.getBoundingClientRect(); return { el: s, t: r.top + y, h: r.height, p: "", x: "" }; });
+    parG = par.map(function (el) { var r = el.parentNode.getBoundingClientRect(); return { el: el, t: r.top + y, h: r.height, k: parseFloat(el.getAttribute("data-par")) || .08, v: "" }; });
+  });
   function frame() {
     ticking = false;
-    var y = scrollY, vh = innerHeight, h = document.documentElement.scrollHeight - vh;
-    if (bar) bar.style.transform = "scaleX(" + (h > 0 ? Math.min(1, y / h) : 0) + ")";
-    if (head) head.classList.toggle("solid", y > 40);
+    var y = scrollY, vh = innerHeight, h = docH - vh;
+    if (bar) bar.style.transform = "scaleX(" + (h > 0 ? Math.min(1, y / h) : 0).toFixed(4) + ")";
+    var sd = y > 40; if (head && sd !== solid) { head.classList.toggle("solid", sd); solid = sd; }
     driveMap(h > 0 ? Math.min(1, y / h) : 0, vh);
     if (reduce) return;
-    scrub.forEach(function (s) {
-      var r = s.getBoundingClientRect();
-      if (r.bottom < -vh * .2 || r.top > vh * 1.2) return;
-      s.style.setProperty("--p", Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height))).toFixed(4));
-      s.style.setProperty("--x", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))).toFixed(4));
+    scrubG.forEach(function (g) {
+      var top = g.t - y;
+      if (top + g.h < -vh * .2 || top > vh * 1.2) return;
+      var p = Math.max(0, Math.min(1, (vh - top) / (vh + g.h))).toFixed(4), x = Math.max(0, Math.min(1, -top / Math.max(1, g.h))).toFixed(4);
+      if (p !== g.p) { g.el.style.setProperty("--p", p); g.p = p; }
+      if (x !== g.x) { g.el.style.setProperty("--x", x); g.x = x; }
     });
-    par.forEach(function (el) {
-      var r = el.parentNode.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) return;
-      el.style.translate = "0 " + ((r.top + r.height / 2 - vh / 2) * -(parseFloat(el.getAttribute("data-par")) || .08)).toFixed(1) + "px";
+    parG.forEach(function (g) {
+      var top = g.t - y;
+      if (top + g.h < 0 || top > vh) return;
+      var v = "0 " + ((top + g.h / 2 - vh / 2) * -g.k).toFixed(1) + "px";
+      if (v !== g.v) { g.el.style.translate = v; g.v = v; }
     });
   }
   addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });

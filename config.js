@@ -35,6 +35,8 @@ window.SITE = {
   phones: ["+91 98209 08585", "+91 93260 69546"],
   email: "regencypropertiesulwe@gmail.com",
   address: "Shop No. 01, Ravechi Jyot, Plot No. 6, Sector 20, Ulwe, Navi Mumbai 410 206",
+  mapsQuery: "Ravechi Jyot, Plot No. 6, Sector 20, Ulwe, Navi Mumbai 410206",   // what Google Maps searches for (or "lat,lng")
+  mapsLink: "",                         // optional: the office's own Google Maps share link, once the listing exists
 
   /* ---- Social and web ---- */
   youtube: "https://www.youtube.com/@regencyproperties7021",

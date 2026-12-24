@@ -765,3 +765,16 @@ html.flight .map-bg canvas.fl{display:block;width:100%!important;height:100%!imp
 .offer-card .op s{color:#8B8178;font-weight:400;font-size:15px;margin-right:4px}
 .offer-card .ocd{font-size:13px;color:#5B514A}
 .offer-card .ulink{margin-top:6px}
+/* office map */
+.office-map{margin-top:34px;border-radius:18px;overflow:hidden;background:#fff;border:1px solid rgba(30,25,24,.1);box-shadow:0 24px 50px -32px rgba(30,20,14,.45)}
+.om-frame{display:block;position:relative;width:100%;aspect-ratio:16/7;padding:0;border:0;cursor:pointer;background:#DCE6EA;overflow:hidden}
+.om-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.om-frame:hover img{transform:scale(1.03)}
+.om-hint{position:absolute;left:16px;bottom:14px;background:rgba(255,255,255,.94);color:var(--ink,#100C0B);font-size:13px;font-weight:600;padding:8px 14px;border-radius:99px;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
+.office-map iframe{display:block;width:100%;aspect-ratio:16/7;border:0}
+.om-bar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px;flex-wrap:wrap}
+.om-bar b{display:block;font-family:"Playfair Display",serif;font-size:20px;font-weight:600;margin:2px 0}
+.om-acts{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+@media(max-width:760px){.om-frame,.office-map iframe{aspect-ratio:4/3}.om-bar{padding:16px}.om-acts{width:100%}.om-acts .btn{flex:1;justify-content:center}}
+/* phones: sections far off screen skip layout and painting until they come near */
+html.lite main > section:not(.hero):not(#journey){content-visibility:auto;contain-intrinsic-size:auto 900px}
