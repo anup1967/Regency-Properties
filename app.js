@@ -57,6 +57,18 @@
   $$("[data-address]").forEach(function (el) { if (S.address) el.textContent = S.address; });
   $$("[data-youtube]").forEach(function (a) { if (S.youtube) a.href = S.youtube; });
   $$("[data-website]").forEach(function (a) { if (S.website) a.href = S.website; });
+  /* hidden way in for the owner: tap the header logo 5 times in quick succession */
+  var logo = $(".site-head .brand-link");
+  if (logo) {
+    var taps = 0, lastTap = 0, navT = null, home = logo.getAttribute("href") || "";
+    logo.addEventListener("click", function (e) {
+      var t = Date.now(); taps = t - lastTap < 800 ? taps + 1 : 1; lastTap = t;
+      if (taps >= 5) { e.preventDefault(); clearTimeout(navT); taps = 0; location.href = "admin.html"; return; }
+      if (home.charAt(0) === "#") return;               // home page: the logo just scrolls to the top
+      e.preventDefault(); clearTimeout(navT);            // other pages: go home unless more taps follow
+      navT = setTimeout(function () { if (Date.now() - lastTap >= 600) location.href = home; }, 650);
+    });
+  }
   /* office map: directions link, and Google Maps loads only when the preview is tapped */
   var mq = encodeURIComponent(S.mapsQuery || ("Regency Properties, " + (S.address || "Sector 20, Ulwe, Navi Mumbai")));
   $$("[data-directions]").forEach(function (a) { a.href = "https://www.google.com/maps/dir/?api=1&destination=" + mq; });
