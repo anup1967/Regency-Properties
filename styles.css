@@ -791,3 +791,5 @@ html.lite main > section:not(.hero):not(#journey){content-visibility:auto;contai
 .ofr-inc li::before{content:"";position:absolute;left:2px;top:12px;width:9px;height:5px;border-left:2px solid var(--green,#5E9E35);border-bottom:2px solid var(--green,#5E9E35);transform:rotate(-45deg)}
 .oc-pic{display:block;margin:-18px -18px 8px;aspect-ratio:16/9;overflow:hidden;border-radius:12px 12px 0 0;background:#E8E2D5}
 .oc-pic img{width:100%;height:100%;object-fit:cover;display:block}
+/* phones: the recorded flight video fills the background */
+html.flight .map-bg video.fl{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}

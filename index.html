@@ -28,18 +28,16 @@
   var cdn = "https://cdn.jsdelivr.net/npm/", head = document.head;
   function link(rel, href, as) { var l = document.createElement("link"); l.rel = rel; l.href = href; if (as) l.as = as; l.crossOrigin = "anonymous"; head.appendChild(l); }
   if (lite) {
-    // phones: a live map built for phones (pmap.js), with the pre-rendered flight as a fallback.
+    // phones: the recorded flight video, with the picture flight as a fallback.
     // Data saver, very slow networks and reduced motion get the picture-based design instead.
     var c = navigator.connection || {};
     var skip = c.saveData || /2g/.test(c.effectiveType || "") || matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (skip) { root.classList.add("nofl"); return; }
-    // the live phone map (pmap.js); it hands over to the pre-rendered flight (flight.js) if the phone can't keep up
-    root.classList.add("pmap", "flight", "map3d");
-    link("modulepreload", "pmap.min.js");
-    link("preload", "assets/map3d.json", "fetch");
-    link("preload", "assets/bldg-m.bin", "fetch");
-    link("preload", "assets/trees-m.bin", "fetch");
-    var ps = document.createElement("script"); ps.type = "module"; ps.src = "pmap.min.js"; head.appendChild(ps);
+    // the desktop flight recorded as a video and played by scroll (vflight.js); if it can't play,
+    // the picture flight (flight.js) takes over
+    root.classList.add("vflight", "flight", "map3d");
+    link("preload", "assets/flight/video.json", "fetch");
+    var ps = document.createElement("script"); ps.src = "vflight.js"; ps.async = true; head.appendChild(ps);
     return;
   }
   // download everything for the 3D map at the same time, while the page itself renders
