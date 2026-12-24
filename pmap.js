@@ -36,7 +36,7 @@ async function start() {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
   catch (e) { return handOver(); }
-  let DPR = Math.min(devicePixelRatio || 1, 2);
+  let DPR = Math.min(devicePixelRatio || 1, 1.75);
   renderer.setPixelRatio(DPR);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -88,14 +88,57 @@ async function start() {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   };
   const tick = () => new Promise((r) => setTimeout(r, 0));
+  // split big instanced sets into map tiles, so the parts off screen are skipped entirely
+  const TILE = 600;
+  const tiled = (geo, mat, n, place, xzOf) => {
+    const groups = new Map();
+    for (let i = 0; i < n; i++) { const [x, z] = xzOf(i); if (x === null) continue; const k = Math.floor(x / TILE) * 1000 + Math.floor(z / TILE); let a = groups.get(k); if (!a) groups.set(k, (a = [])); a.push(i); }
+    for (const ids of groups.values()) {
+      const im = new THREE.InstancedMesh(geo, mat, ids.length);
+      ids.forEach((id, j) => place(im, j, id));
+      im.computeBoundingSphere(); scene.add(im);
+    }
+  };
 
   /* ---------- sea, land, inland water ---------- */
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), new THREE.MeshLambertMaterial({ color: "#9CC3CC" }));
-  sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  // sea: deeper offshore, lighter over the shallows, gentle ripples, sky reflection and a sun glint
+  const sdist = await new THREE.TextureLoader().loadAsync("assets/sea-dist-m.webp").catch(() => null);
+  const TX = data.tex ? data.tex.size[0] : maxX - minX, TZ = data.tex ? data.tex.size[1] : maxZ - minZ;
+  const SUN = new THREE.Vector3(-900, 1400, 700).normalize();
+  const seaMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDist: { value: sdist }, uHas: { value: sdist ? 1 : 0 }, uMin: { value: new THREE.Vector2(minX, minZ) }, uSize: { value: new THREE.Vector2(TX, TZ) },
+      uSun: { value: SUN }, uFog: { value: CANVAS }, uFogNear: { value: 2000 }, uFogFar: { value: 6000 } },
+    vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform float uTime, uHas, uFogNear, uFogFar; uniform sampler2D uDist; uniform vec2 uMin, uSize; uniform vec3 uSun, uFog;
+      varying vec3 vW; varying float vD;
+      void main(){
+        vec2 uv = (vW.xz - uMin) / uSize; float sd = 1.;
+        if (uHas > .5 && uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) sd = texture2D(uDist, vec2(uv.x, 1. - uv.y)).r;
+        vec2 p = vW.xz; float t = uTime;
+        // two crossing swells and a finer chop; calmer with distance so it never shimmers
+        float a = 1. - smoothstep(600., 4000., vD);
+        vec2 g = vec2(cos(p.x * .021 + p.y * .013 + t * .7) * .021, cos(p.x * .013 - p.y * .021 + t * .55) * .021)
+               + vec2(cos(p.x * .061 + t * 1.3) * .061, cos(p.y * .057 - t * 1.1) * .057) * .35;
+        vec3 N = normalize(vec3(-g.x * 9. * a, 1., -g.y * 9. * a));
+        vec3 V = normalize(cameraPosition - vW), Rf = reflect(-V, N);
+        vec3 shallowC = vec3(.62, .78, .79), deepC = vec3(.33, .52, .62);
+        vec3 body = mix(shallowC, deepC, smoothstep(.04, .7, sd));
+        vec3 sky = mix(vec3(.93, .94, .92), vec3(.70, .81, .89), smoothstep(0., .5, Rf.y));
+        float fres = .02 + .98 * pow(1. - max(dot(N, V), 0.), 5.);
+        vec3 c = mix(body, sky, fres * .75);
+        float sr = max(dot(Rf, uSun), 0.);
+        c += vec3(1., .96, .86) * (pow(sr, 200.) * 1.8 + pow(sr, 28.) * .12);
+        c = mix(c, vec3(.96, .97, .96), (1. - smoothstep(0., .035, sd)) * .55);   // a thin line of surf at the shore
+        gl_FragColor = vec4(mix(c, uFog, smoothstep(uFogNear, uFogFar, vD)), 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), seaMat);
+  sea.rotation.x = -Math.PI / 2; sea.position.y = 1.2; scene.add(sea);
   const landGeo = new THREE.ExtrudeGeometry(data.land.map(toShape), { depth: 2.2, bevelEnabled: false, curveSegments: 1 });
   landGeo.rotateX(-Math.PI / 2);
-  scene.add(new THREE.Mesh(landGeo, [L("#F1ECDD"), L("#C9BFA6")]));
-  scene.add(new THREE.Mesh(flatGeo(data.water, 2.26), L("#A6CAD2")));
+  scene.add(new THREE.Mesh(landGeo, [L("#E9E4D7"), L("#B9AF98")]));
+  scene.add(new THREE.Mesh(flatGeo(data.water, 2.26), L("#8DB3BE")));
   // coastline: a fine dark edge, like an engraved model
   {
     const segs = [];
@@ -143,40 +186,67 @@ async function start() {
     const bp = bg.attributes.position, bn = bg.attributes.normal, bc = new Float32Array(bp.count * 3);
     for (let i = 0; i < bp.count; i++) { const k = bn.getY(i) > .5 ? 1.02 : bp.getY(i) > .5 ? .97 : .68; bc.set([k, k, k], i * 3); }
     bg.setAttribute("color", new THREE.BufferAttribute(bc, 3));
-    const pal = ["#FBF8F2", "#F3EEE4", "#ECE5D8", "#F7F3EA", "#E6DCCB", "#EFE6D8", "#E8E5DF", "#F2EBE0", "#E9D3BA", "#DDE3E5"].map((c) => new THREE.Color(c));
-    const glass = ["#AFC2CD", "#BFCDD5", "#CCD6DA", "#A3B6C3"].map((c) => new THREE.Color(c));
-    const mesh = new THREE.InstancedMesh(bg, new THREE.MeshLambertMaterial({ vertexColors: true }), n), tint = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      const x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, w = u8[i * 4] / 10, d = u8[i * 4 + 1] / 10, h = u8[i * 4 + 2] / 10, r = u8[i * 4 + 3] / 255 * Math.PI;
-      q.setFromAxisAngle(up, r); m4.compose(v3.set(x, 2.2, z), q, sc.set(w, h * 1.08, d)); mesh.setMatrixAt(i, m4);
+    // real façades: off-white paint, warm stone, grey concrete; glass on some towers
+    const pal = ["#F1EEE8", "#E8E3DA", "#DED8CD", "#EFEBE3", "#D6CDBE", "#E2D6C6", "#D2D0CB", "#E6DFD4", "#D9C2A8", "#CED5D8"].map((c) => new THREE.Color(c));
+    const glass = ["#8EA3B1", "#9DB0BC", "#AEBDC6", "#8397A6"].map((c) => new THREE.Color(c));
+    const bmat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    // window rows on every side; they fade out with distance so they never flicker
+    bmat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vBP; varying vec3 vBN;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBP = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; vBN = mat3(modelMatrix * instanceMatrix) * normal;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBP; varying vec3 vBN;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+        float side = 1. - step(.5, abs(normalize(vBN).y));
+        float yy = (vBP.y - 2.2) * 3.2, hx = (vBP.x + vBP.z) * 2.4;
+        float row = smoothstep(.45, .55, fract(yy)) * (1. - smoothstep(.88, .97, fract(yy)));
+        float col = smoothstep(.1, .2, fract(hx)) * (1. - smoothstep(.8, .9, fract(hx)));
+        float fade = 1. - smoothstep(.22, .6, max(fwidth(yy), fwidth(hx)));
+        float win = row * col * side * step(.45, vBP.y - 2.2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .43, .50), win * .55 * fade + side * step(.45, vBP.y - 2.2) * .07 * (1. - fade));`);
+    };
+    const B6 = [];
+    for (let i = 0; i < n; i++) B6.push([xz[i * 2] / 4, xz[i * 2 + 1] / 4, u8[i * 4] / 10, u8[i * 4 + 1] / 10, u8[i * 4 + 2] / 10 * 1.08, u8[i * 4 + 3] / 255 * Math.PI]);
+    const tint = new THREE.Color();
+    tiled(bg, bmat, n, (im, j, i) => {
+      const [x, z, w, d, h, r] = B6[i];
+      q.setFromAxisAngle(up, r); m4.compose(v3.set(x, 2.2, z), q, sc.set(w, h, d)); im.setMatrixAt(j, m4);
       const k = Math.abs(Math.round(x * 7 + z * 13)), g = h > 8.5 && k % 3 === 0;
-      mesh.setColorAt(i, tint.copy((g ? glass : pal)[k % (g ? glass.length : pal.length)]));
-    }
-    mesh.computeBoundingSphere(); scene.add(mesh);
+      im.setColorAt(j, tint.copy((g ? glass : pal)[k % (g ? glass.length : pal.length)]).multiplyScalar(.96 + (k % 9) / 100));
+    }, (i) => B6[i]);
+    // towers: a lift room and water tank on the roof
+    const ub = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+    const towers = B6.filter((b) => b[4] > 4.5);
+    tiled(ub, L("#C8C4BC"), towers.length, (im, j, i) => {
+      const [x, z, w, d, h, r] = towers[i]; q.setFromAxisAngle(up, r); m4.compose(v3.set(x + .2, 2.2 + h, z), q, sc.set(w * .38, .55, d * .32)); im.setMatrixAt(j, m4);
+    }, (i) => towers[i]);
+    // soft shadows on the ground, cast away from the sun
+    const sdir = Math.atan2(-700, 900), sl = Math.hypot(900, 700) / 1400;
+    const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); sg.translate(.5, 0, 0);
+    tiled(sg, B("#CFC8B8"), n, (im, j, i) => {
+      const [x, z, w, d, h] = B6[i]; const len = h * sl + Math.max(w, d) * .5;
+      q.setFromAxisAngle(up, -sdir); m4.compose(v3.set(x, 2.215, z), q, sc.set(len, 1, Math.max(w, d) * .9)); im.setMatrixAt(j, m4);
+    }, (i) => B6[i]);
   }
   await tick();
   const tbuf = await pTrees;
   if (tbuf) {
     const n = new DataView(tbuf).getUint32(0, true), xz = new Int16Array(tbuf, 4, n * 2), u8 = new Uint8Array(tbuf, 4 + n * 4, n * 2);
-    const tm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), n);
-    const cols = [["#7E9B5A", "#8CA864", "#6F8E4F"], ["#5A7B47", "#64844F"], ["#8DB062", "#9BBB6C"], ["#4D6E3C", "#587A44", "#62834A"]].map((a) => a.map((c) => new THREE.Color(c)));
-    for (let i = 0; i < n; i++) {
-      const x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, r = u8[i * 2] / 10, kind = u8[i * 2 + 1] & 3;
-      q.setFromAxisAngle(up, x * .37 + z); m4.compose(v3.set(x, 2.2 + r * .55, z), q, sc.set(r, r * (kind === 1 ? .6 : .95), r));
-      tm.setMatrixAt(i, m4); tm.setColorAt(i, cols[kind][i % cols[kind].length]);
-    }
-    tm.computeBoundingSphere(); scene.add(tm);
+    const tg = new THREE.IcosahedronGeometry(1, 1);
+    { const p = tg.attributes.position, nn = tg.attributes.normal; for (let i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).normalize(); nn.setXYZ(i, v3.x, v3.y, v3.z); } }   // rounded crowns
+    const cols = [["#66804A", "#728C52", "#5B7543"], ["#4E6A3E", "#587445"], ["#738F52", "#7E995A"], ["#44603A", "#4E6B3F", "#587446"]].map((a) => a.map((c) => new THREE.Color(c)));
+    const tmat = new THREE.MeshLambertMaterial(), TXZ = (i) => [xz[i * 2] / 4, xz[i * 2 + 1] / 4];
+    tiled(tg, tmat, n, (im, j, i) => {
+      const x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, r = u8[i * 2] / 10 * .9, kind = u8[i * 2 + 1] & 3;
+      q.setFromAxisAngle(up, x * .37 + z); m4.compose(v3.set(x, 2.2 + r * .62, z), q, sc.set(r, r * (kind === 1 ? .62 : .9), r));
+      im.setMatrixAt(j, m4); im.setColorAt(j, cols[kind][i % cols[kind].length]);
+    }, TXZ);
     // soft green ground cover under groves, mangroves and jungle, so parks and shore belts read as green
     const cg = new THREE.CircleGeometry(1, 10); cg.rotateX(-Math.PI / 2);
-    const gc = [new THREE.Color("#D3DDB6"), new THREE.Color("#BFD0A0"), null, new THREE.Color("#B5C795")];
-    let ng = 0; for (let i = 0; i < n; i++) if ((u8[i * 2 + 1] & 3) !== 2) ng++;
-    const cover = new THREE.InstancedMesh(cg, new THREE.MeshLambertMaterial(), ng);
-    for (let i = 0, j = 0; i < n; i++) {
-      const kind = u8[i * 2 + 1] & 3; if (kind === 2) continue;
-      const x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, r = u8[i * 2] / 10 * 2.8;
-      m4.compose(v3.set(x, 2.23 + (j % 7) * .001, z), q.identity(), sc.set(r, 1, r)); cover.setMatrixAt(j, m4); cover.setColorAt(j, gc[kind]); j++;
-    }
-    cover.computeBoundingSphere(); scene.add(cover);
+    const gc = [new THREE.Color("#D7D9C2"), new THREE.Color("#C9D0B0"), null, new THREE.Color("#C3CBA8")];
+    tiled(cg, new THREE.MeshLambertMaterial(), n, (im, j, i) => {
+      const kind = u8[i * 2 + 1] & 3, x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, r = u8[i * 2] / 10 * 2.4;
+      m4.compose(v3.set(x, 2.205 + (j % 7) * .001, z), q.identity(), sc.set(r, 1, r)); im.setMatrixAt(j, m4); im.setColorAt(j, gc[kind]);
+    }, (i) => ((u8[i * 2 + 1] & 3) === 2 ? [null, null] : TXZ(i)));
   }
   await tick();
 
@@ -259,7 +329,7 @@ async function start() {
   const puffs = Array.from({ length: 22 }, () => ({ x: (Math.random() - .5) * 2.6, y: (Math.random() - .5) * 1.7, d: .12 + Math.random() * .95, s: .35 + Math.random() * .5 })).sort((a, b) => b.d - a.d);
   let flyShown = false;
   const drawClouds = (fl, t) => {
-    const W = box.clientWidth, H = box.clientHeight;
+    const W = VW, H = VH;
     if (fly.width !== W || fly.height !== H) { fly.width = W; fly.height = H; }
     if (fl <= .001) { if (flyShown) { fctx.clearRect(0, 0, W, H); flyShown = false; } return; }
     flyShown = true; fctx.clearRect(0, 0, W, H);
@@ -273,6 +343,8 @@ async function start() {
     fctx.globalAlpha = 1;
   };
   const cloudVeil = document.querySelector(".cloud-veil"), mapVeil = document.querySelector(".map-veil");
+  let veilC = "", veilM = "", heroOn = root.classList.contains("hero-on");
+  new MutationObserver(() => { heroOn = root.classList.contains("hero-on"); }).observe(root, { attributes: true, attributeFilter: ["class"] });
 
   /* ---------- camera: the same journey as on desktop ---------- */
   const K = {
@@ -339,10 +411,17 @@ async function start() {
   /* ---------- frame ---------- */
   const look = new THREE.Vector3();
   let last = performance.now(), t0 = last, frames = 0, slowSum = 0, checked = location.hash === "#nowatch", ready = false;
+  let skip = false, slowAvg = 16;
   function frame(now) {
-    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (stop) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.1, (now - last) / 1000);
+    // when the camera is still, only the traffic moves: draw every other frame to keep the phone cool
+    const g0 = target(), still = Math.abs(g0.px - view.px) + Math.abs(g0.py - view.py) + Math.abs(g0.pz - view.pz) < .3 && introT < 0;
+    if (still && (skip = !skip)) return;
+    last = now;
     const t = (now - t0) / 1000;
-    const g = target();
+    const g = g0;
     const k = 1 - Math.exp(-dt * 5);
     for (const key of ["px", "py", "pz", "tx", "ty", "tz", "route", "focus", "shift"]) view[key] += (g[key] - view[key]) * k;
     let P = view;
@@ -359,6 +438,8 @@ async function start() {
     // fog dissolves the edges of the map into the page colour
     const dist = camera.position.distanceTo(look);
     scene.fog.near = dist * 1.05; scene.fog.far = dist * 2.9;
+    seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far; seaMat.uniforms.uTime.value = t;
+    if (Math.abs(camera.far - dist * 3) > 50) { camera.far = dist * 3; camera.updateProjectionMatrix(); }   // nothing past the fog is drawn
 
     routeGeo.setDrawRange(0, Math.floor(routeCount * P.route / 3) * 3);
     route.visible = P.route > .01;
@@ -368,8 +449,10 @@ async function start() {
 
     const flight = clamp01((P.py - 2000) / 1400);
     drawClouds(flight, t);
-    if (cloudVeil) cloudVeil.style.opacity = (flight * flight * .55).toFixed(3);
-    if (mapVeil) mapVeil.style.opacity = !root.classList.contains("hero-on") && flight > .01 ? (1 - flight * .8).toFixed(3) : "";
+    const co = (flight * flight * .55).toFixed(3);
+    if (cloudVeil && co !== veilC) { cloudVeil.style.opacity = co; veilC = co; }
+    const mo = !heroOn && flight > .01 ? (1 - flight * .8).toFixed(3) : "";
+    if (mapVeil && mo !== veilM) { mapVeil.style.opacity = mo; veilM = mo; }
 
     renderer.render(scene, camera);
 
@@ -390,16 +473,15 @@ async function start() {
     if (!ready) { ready = true; root.classList.add("map3d-ready", "flight-ready"); window.pmapPending = false; }
 
     // keep it smooth: if this phone struggles, lower the resolution, then hand over to the pre-rendered flight
-    if (!checked && t > 2) {
-      frames++; slowSum += dt;
-      if (frames >= 90) {
-        const avg = slowSum / frames * 1000; frames = 0; slowSum = 0;
-        if (avg > 26 && DPR > 1.25) { DPR = Math.max(1.25, DPR - .5); renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false); }
-        else if (avg > 40) { stop = true; renderer.dispose(); return handOver(); }
-        else checked = true;
+    // keep it smooth: while moving, if frames take too long, lower the resolution step by step
+    if (!still && t > 1.5 && !checked) {
+      slowAvg += (dt * 1000 - slowAvg) * .05; frames++;
+      if (frames > 45 && slowAvg > 21) {
+        frames = 0;
+        if (DPR > 1.01) { DPR = Math.max(1, DPR - .25); renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false); slowAvg = 16; }
+        else if (slowAvg > 36) { stop = true; cancelAnimationFrame(raf); renderer.dispose(); return handOver(); }
       }
     }
-    if (!stop) raf = requestAnimationFrame(frame);
   }
   let raf = 0, stop = false;
   document.addEventListener("visibilitychange", () => {
