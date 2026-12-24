@@ -429,12 +429,9 @@
     <div class="rv" data-d="120"><span class="label">Office</span><span data-address>Shop No. 01, Ravechi Jyot, Plot No. 6, Sector 20, Ulwe, Navi Mumbai 410 206</span></div>
     <div class="rv" data-d="180"><span class="label">Online</span><a data-youtube href="https://www.youtube.com/@regencyproperties7021">YouTube channel</a><br><a data-website href="https://regencyproperties.in">regencyproperties.in</a></div>
   </div>
-  <!-- office map: a still from our own map, Google Maps loads only when tapped -->
+  <!-- office map: the real Google Maps view of the office (loads when scrolled near) -->
   <div class="office-map rv">
-    <button type="button" class="om-frame" data-map-load aria-label="Show our office on Google Maps">
-      <img src="assets/office-map.webp" alt="" width="1080" height="720" loading="lazy" decoding="async">
-      <span class="om-hint">Tap to open the live map</span>
-    </button>
+    <div class="om-frame" data-map-embed></div>
     <div class="om-bar">
       <div><span class="label">Visit our office</span><b>Ravechi Jyot, Plot No. 6, Sector 20, Ulwe</b><span class="muted small">Visits by appointment</span></div>
       <div class="om-acts"><a class="btn" data-directions target="_blank" rel="noopener" href="#">Get directions <span class="arr" aria-hidden="true">→</span></a><a class="ulink" data-maplink target="_blank" rel="noopener" href="#">Open in Google Maps</a></div>

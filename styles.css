@@ -795,3 +795,11 @@ html.lite main > section:not(.hero):not(#journey){content-visibility:auto;contai
 html.flight .map-bg video.fl{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 /* the map layer is self-contained: its changes never make the browser re-lay-out the page */
 .map-bg{contain:strict}
+
+/* office map: a compact card with the real Google Maps view */
+.office-map{max-width:760px;margin-left:auto;margin-right:auto}
+.om-frame{aspect-ratio:auto;height:260px;cursor:default}
+.om-frame iframe{display:block;width:100%;height:100%;border:0}
+.om-bar{padding:14px 18px}
+.om-bar b{font-size:18px}
+@media(max-width:760px){.om-frame{height:220px;aspect-ratio:auto}}

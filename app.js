@@ -73,14 +73,12 @@
   var mq = encodeURIComponent(S.mapsQuery || ("Regency Properties, " + (S.address || "Sector 20, Ulwe, Navi Mumbai")));
   $$("[data-directions]").forEach(function (a) { a.href = "https://www.google.com/maps/dir/?api=1&destination=" + mq; });
   $$("[data-maplink]").forEach(function (a) { a.href = S.mapsLink || "https://www.google.com/maps/search/?api=1&query=" + mq; });
-  $$("[data-map-load]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var f = document.createElement("iframe");
-      f.src = "https://www.google.com/maps?q=" + mq + "&z=17&output=embed";
-      f.title = "Regency Properties office on Google Maps"; f.loading = "lazy"; f.referrerPolicy = "no-referrer-when-downgrade";
-      f.setAttribute("allowfullscreen", "");
-      b.replaceWith(f);
-    }, { once: true });
+  $$("[data-map-embed]").forEach(function (box) {
+    var f = document.createElement("iframe");
+    f.src = "https://www.google.com/maps?q=" + mq + "&z=16&output=embed";
+    f.title = "Regency Properties office on Google Maps"; f.loading = "lazy"; f.referrerPolicy = "no-referrer-when-downgrade";
+    f.setAttribute("allowfullscreen", "");
+    box.appendChild(f);
   });
   $$("[data-checkout]").forEach(function (a) { a.href = S.checkoutUrl || "#"; });
   $$("[data-course]").forEach(function (el) { el.textContent = S.course || ""; });
