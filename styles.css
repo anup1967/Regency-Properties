@@ -588,7 +588,7 @@ html.lenis,html.lenis body{height:auto}
 /* =====================================================================
    26. Glass header, framed map hero (photo-window style), clouds
    ===================================================================== */
-.site-head>.wrap{background:rgba(255,255,255,.42);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+.site-head>.wrap{background:rgba(255,255,255,.42);backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);
   border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 34px -16px rgba(40,22,14,.28),inset 0 1px 0 rgba(255,255,255,.8)}
 .yt-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-weight:600;font-size:14.5px;color:var(--ink);padding:8px 12px;border-radius:10px;transition:background .3s}
 .yt-link svg{width:22px;height:22px}
@@ -793,3 +793,5 @@ html.lite main > section:not(.hero):not(#journey){content-visibility:auto;contai
 .oc-pic img{width:100%;height:100%;object-fit:cover;display:block}
 /* phones: the recorded flight video fills the background */
 html.flight .map-bg video.fl{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* the map layer is self-contained: its changes never make the browser re-lay-out the page */
+.map-bg{contain:strict}

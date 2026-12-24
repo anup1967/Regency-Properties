@@ -24,7 +24,7 @@
   function start(D) {
     var box = document.getElementById("mapbg");
     if (!box) return handOver();
-    var FPS = D.fps, N = D.n, FW = D.w, FH = D.h, SEG = D.seg, PY = D.py, LAB = D.labels;
+    var FPS = D.fps, VF = D.vfps || D.fps, N = D.n, FW = D.w, FH = D.h, SEG = D.seg, PY = D.py, LAB = D.labels;
 
     /* ---------- layers ---------- */
     box.innerHTML = "";
@@ -125,9 +125,11 @@
     var seekAt = 0;
     function seek(fr) {
       // only one seek at a time: the next one goes out when the video has shown the last
-      var t = Math.max(0, Math.min(N - 1, fr)) / FPS + .5 / FPS;
+      // frame numbers are the recorded 30 fps frames; the video carries in-between frames at 60 fps
+      var t = Math.max(0, Math.min(N - 1, fr)) / FPS + .5 / VF;
+      if (v.duration) t = Math.min(t, v.duration - .5 / VF);
       if (seeking && performance.now() - seekAt > 400) seeking = false;      // never wait on a lost seek
-      if (seeking || v.readyState < 1 || Math.abs(v.currentTime - t) < .5 / FPS) return;
+      if (seeking || v.readyState < 1 || Math.abs(v.currentTime - t) < .5 / VF) return;
       seeking = true; seekAt = performance.now();
       if (v.fastSeek && Math.abs(v.currentTime - t) > 2) v.fastSeek(t); else v.currentTime = t;
     }

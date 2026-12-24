@@ -769,7 +769,7 @@ async function start() {
   // adaptive resolution: drop pixel density on slow devices, restore it when there is headroom
   const DPR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
   let firstFrame = true;
-  let dpr = DPR_MAX, ft = 16, lastTune = 0;
+  let dpr = DPR_MAX, ft = 16, lastTune = 0, refresh = 16.7, rmin = 99, rn = 0, moveScale = 1, lastMove = 0, applied = DPR_MAX;
   let lastDraw = 0;
   function frame() {
     if (!running) return;
@@ -778,11 +778,20 @@ async function start() {
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
     const t = clock.getElapsedTime();
     ft = ft * .92 + dt * 1000 * .08;
-    if (!phone && now - lastTune > 2000) {
+    // learn the screen's refresh rate (60, 90, 120, 144 Hz) from the shortest frame gaps
+    if (rn < 240) { rn++; rmin = Math.min(rmin, dt * 1000); if (rn === 240) refresh = Math.max(6, Math.min(17, rmin * 1.02)); }
+    if (!phone && now - lastTune > 1000) {
       lastTune = now;
-      const next = ft > 24 ? Math.max(1, dpr - .25) : ft < 15 ? Math.min(DPR_MAX, dpr + .25) : dpr;
-      if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); }
+      // keep each frame inside the screen's budget: lower the density when frames run long, raise it with headroom
+      const slow = ft > Math.max(refresh * 1.3, 9), fast = ft < refresh * 1.06;
+      const next = slow ? Math.max(1, dpr - .25) : fast ? Math.min(DPR_MAX, dpr + .25) : dpr;
+      if (next !== dpr) dpr = next;
     }
+    // while the camera travels, draw a little lighter (motion hides it); full sharpness once it settles
+    if (Math.abs(cam.px - view.px) + Math.abs(cam.py - view.py) + Math.abs(cam.pz - view.pz) > 1.5 || intro.k > .01) lastMove = now;
+    moveScale = !phone && now - lastMove < 180 && dpr > 1.05 ? .8 : 1;
+    const want = Math.max(1, Math.round(dpr * moveScale * 100) / 100);
+    if (!phone && Math.abs(want - applied) > .01) { applied = want; renderer.setPixelRatio(want); renderer.setSize(innerWidth, innerHeight); }
     pickCam(); applyIntro();
     const k = reduce ? 1 : 1 - Math.exp(-dt * 4.2);
     for (const key of KEYS) view[key] += (cam[key] - view[key]) * k;
