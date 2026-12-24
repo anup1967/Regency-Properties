@@ -36,7 +36,9 @@ async function start() {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
   catch (e) { return handOver(); }
-  let DPR = Math.min(devicePixelRatio || 1, 1.75);
+  // two resolutions: a light one while the camera moves (motion hides it), full sharpness at rest
+  const DPR_HI = Math.min(devicePixelRatio || 1, 1.75);
+  let DPR_MOVE = Math.min(devicePixelRatio || 1, 1), DPR = DPR_HI;
   renderer.setPixelRatio(DPR);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -231,7 +233,7 @@ async function start() {
   const tbuf = await pTrees;
   if (tbuf) {
     const n = new DataView(tbuf).getUint32(0, true), xz = new Int16Array(tbuf, 4, n * 2), u8 = new Uint8Array(tbuf, 4 + n * 4, n * 2);
-    const tg = new THREE.IcosahedronGeometry(1, 1);
+    const tg = new THREE.IcosahedronGeometry(1, 0);   // 20 triangles a tree
     { const p = tg.attributes.position, nn = tg.attributes.normal; for (let i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).normalize(); nn.setXYZ(i, v3.x, v3.y, v3.z); } }   // rounded crowns
     const cols = [["#66804A", "#728C52", "#5B7543"], ["#4E6A3E", "#587445"], ["#738F52", "#7E995A"], ["#44603A", "#4E6B3F", "#587446"]].map((a) => a.map((c) => new THREE.Color(c)));
     const tmat = new THREE.MeshLambertMaterial(), TXZ = (i) => [xz[i * 2] / 4, xz[i * 2 + 1] / 4];
@@ -240,13 +242,7 @@ async function start() {
       q.setFromAxisAngle(up, x * .37 + z); m4.compose(v3.set(x, 2.2 + r * .62, z), q, sc.set(r, r * (kind === 1 ? .62 : .9), r));
       im.setMatrixAt(j, m4); im.setColorAt(j, cols[kind][i % cols[kind].length]);
     }, TXZ);
-    // soft green ground cover under groves, mangroves and jungle, so parks and shore belts read as green
-    const cg = new THREE.CircleGeometry(1, 10); cg.rotateX(-Math.PI / 2);
-    const gc = [new THREE.Color("#D7D9C2"), new THREE.Color("#C9D0B0"), null, new THREE.Color("#C3CBA8")];
-    tiled(cg, new THREE.MeshLambertMaterial(), n, (im, j, i) => {
-      const kind = u8[i * 2 + 1] & 3, x = xz[i * 2] / 4, z = xz[i * 2 + 1] / 4, r = u8[i * 2] / 10 * 2.4;
-      m4.compose(v3.set(x, 2.205 + (j % 7) * .001, z), q.identity(), sc.set(r, 1, r)); im.setMatrixAt(j, m4); im.setColorAt(j, gc[kind]);
-    }, (i) => ((u8[i * 2 + 1] & 3) === 2 ? [null, null] : TXZ(i)));
+
   }
   await tick();
 
@@ -411,14 +407,17 @@ async function start() {
   /* ---------- frame ---------- */
   const look = new THREE.Vector3();
   let last = performance.now(), t0 = last, frames = 0, slowSum = 0, checked = location.hash === "#nowatch", ready = false;
-  let skip = false, slowAvg = 16;
+  let skip = false, slowAvg = 16, lastMove = 0;
   function frame(now) {
     if (stop) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000);
     // when the camera is still, only the traffic moves: draw every other frame to keep the phone cool
     const g0 = target(), still = Math.abs(g0.px - view.px) + Math.abs(g0.py - view.py) + Math.abs(g0.pz - view.pz) < .3 && introT < 0;
-    if (still && (skip = !skip)) return;
+    if (!still) lastMove = now;
+    const want = now - lastMove > 160 ? DPR_HI : DPR_MOVE;
+    if (Math.abs(want - DPR) > .01) { DPR = want; renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false); }
+    if (still && want === DPR_HI && (skip = !skip)) return;
     last = now;
     const t = (now - t0) / 1000;
     const g = g0;
@@ -474,12 +473,14 @@ async function start() {
 
     // keep it smooth: if this phone struggles, lower the resolution, then hand over to the pre-rendered flight
     // keep it smooth: while moving, if frames take too long, lower the resolution step by step
-    if (!still && t > 1.5 && !checked) {
-      slowAvg += (dt * 1000 - slowAvg) * .05; frames++;
-      if (frames > 45 && slowAvg > 21) {
+    // while moving, if frames still take too long, lower the moving resolution quickly; on a phone that
+    // can't keep up even then, hand over to the pre-rendered flight
+    if (!still && t > .8 && !checked) {
+      slowAvg += (dt * 1000 - slowAvg) * .15; frames++;
+      if (frames > 18 && slowAvg > 22) {
         frames = 0;
-        if (DPR > 1.01) { DPR = Math.max(1, DPR - .25); renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false); slowAvg = 16; }
-        else if (slowAvg > 36) { stop = true; cancelAnimationFrame(raf); renderer.dispose(); return handOver(); }
+        if (DPR_MOVE > .71) { DPR_MOVE = Math.max(.7, DPR_MOVE - .15); slowAvg = 16; }
+        else if (slowAvg > 34) { stop = true; cancelAnimationFrame(raf); renderer.dispose(); return handOver(); }
       }
     }
   }
