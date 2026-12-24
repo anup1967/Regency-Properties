@@ -74,48 +74,171 @@
     }
   }
 
-  /* ---------- 3. Countdown ---------- */
-  var end = new Date(S.offerEnds).getTime();
+  /* ---------- 3. Offers and countdowns ----------
+     Every course or webinar is one offer: a title, prices, a fixed end date and time (IST), and two
+     payment links (one at the offer price, one at the regular price). The owner keeps them in a Google
+     Sheet published as CSV (config.js: offersSheet), which the site reads on every visit; without it the
+     offers in config.js are used. Deadlines are fixed dates and are never stored in the browser, so
+     refreshing, switching browsers or changing the phone clock cannot reset a timer. */
   var pad = function (n) { return String(n).padStart(2, "0"); };
-  var endsEl = $("[data-cd-ends]");
-  if (endsEl && !isNaN(end)) {
-    endsEl.textContent = "Valid until " + new Date(end).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + " IST";
+  function inr(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
+  var arrow = ' <span class="arr" aria-hidden="true">→</span>';
+  var IST = 330 * 60000;
+  function parseWhen(v) {
+    var s = String(v == null ? "" : v).trim(); if (!s) return NaN;
+    // 31/12/2026 23:59, 31-12-2026 11:59 pm, 31/12/2026 (end of day): read as IST
+    var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T,]+(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(am|pm)?)?$/i);
+    if (m) {
+      var h = m[4] != null ? +m[4] : 23, mi = m[5] != null ? +m[5] : (m[4] != null ? 0 : 59), ap = (m[6] || "").toLowerCase();
+      if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0;
+      return Date.UTC(+m[3], +m[2] - 1, +m[1], h, mi) - IST;
+    }
+    // 2026-12-31 23:59 without a zone: IST; with a zone (…+05:30): as written
+    var p = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?(?::\d{2})?$/);
+    if (p) return Date.UTC(+p[1], +p[2] - 1, +p[3], p[4] != null ? +p[4] : 23, p[5] != null ? +p[5] : 59) - IST;
+    return new Date(s).getTime();
   }
-  var timer = null, expired = false;
+  var num = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return isNaN(n) ? 0 : n; };
+  var yes = function (v) { return !/^(no|n|false|0|hide|hidden|off)$/i.test(String(v == null ? "" : v).trim()); };
+  var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "offer"; };
+  function normalise(o, i) {
+    return {
+      id: slug(o.id || o.title || "offer-" + (i + 1)), title: String(o.title || "").trim() || "Course", type: String(o.type || "").trim() || "Course",
+      details: String(o.details || "").trim(), mrp: num(o.mrp), price: num(o.price), ends: parseWhen(o.ends),
+      offerLink: String(o.offerLink || "").trim(), regularLink: String(o.regularLink || "").trim(),
+      close: /clos|stop|hide/i.test(o.afterEnd || ""), show: yes(o.show)
+    };
+  }
+  function parseCSV(text) {
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim(); }); });
+  }
+  function fromSheet(text) {
+    var rows = parseCSV(text); if (rows.length < 2) return [];
+    var keys = rows[0].map(function (h) {
+      h = String(h).toLowerCase();
+      if (/link|url|checkout/.test(h)) return /regular|normal|full/.test(h) ? "regularLink" : "offerLink";
+      if (/after/.test(h)) return "afterEnd";
+      if (/end|deadline|till|until/.test(h)) return "ends";
+      if (/regular|mrp|normal|full/.test(h)) return "mrp";
+      if (/price|fee|amount/.test(h)) return "price";
+      if (/title|name/.test(h)) return "title";
+      if (/type|kind/.test(h)) return "type";
+      if (/detail|descr|about/.test(h)) return "details";
+      if (/show|active|visible|live/.test(h)) return "show";
+      if (/^\s*(id|code|slug)/.test(h)) return "id";
+      return "";
+    });
+    return rows.slice(1).map(function (r) { var o = {}; keys.forEach(function (k, i) { if (k) o[k] = r[i]; }); return o; })
+      .filter(function (o) { return o.title || o.price; });
+  }
+  var defaults = S.offers && S.offers.length ? S.offers : [{
+    id: "course", title: S.course, type: "Course", mrp: S.mrp, price: S.price, ends: S.offerEnds,
+    offerLink: S.checkoutUrl, regularLink: S.regularCheckoutUrl || "", afterEnd: "regular"
+  }];
+
+  var offers = [], featured = null, pageOffer = null, isPay = !!$("#payBtn"), wasLive = {};
+  function choose() {
+    var vis = offers.filter(function (o) { return o.show; });
+    var live = vis.filter(function (o) { return o.ends > now(); }).sort(function (a, b) { return a.ends - b.ends; });
+    featured = live[0] || vis[0] || offers[0] || null;
+    var want = new URLSearchParams(location.search).get("offer");
+    pageOffer = (want && offers.filter(function (o) { return o.id === slug(want); })[0]) || featured;
+  }
+  function endsText(o) {
+    return isNaN(o.ends) ? "" : new Date(o.ends).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + " IST";
+  }
+  function setPrice(o, live) {
+    var pay = $("#payBtn");
+    if (!pay || !o) return;
+    var p = live ? o.price : o.mrp || o.price, deal = live && o.mrp > o.price;
+    $("#mrp").textContent = deal ? inr(o.mrp) : "";
+    $("#price").textContent = !live && o.close ? "—" : inr(p);
+    $("#total").textContent = !live && o.close ? "—" : inr(p);
+    $("#save").textContent = deal ? "Offer · you save " + inr(o.mrp - o.price) : "";
+    var feeLabel = $(".card .line span"); if (feeLabel) feeLabel.textContent = o.type + " fee";
+    // the button always charges what the page shows: the offer link while the timer runs, the regular link after
+    var link = live ? o.offerLink : (o.close ? "" : o.regularLink);
+    if (link) { pay.href = link; pay.innerHTML = "Proceed to pay " + inr(p) + arrow; }
+    else {
+      pay.href = waBase + encodeURIComponent("Hello, I would like to enrol in " + o.title + ".");
+      pay.innerHTML = (!live && o.close ? "Enrolment closed · ask on WhatsApp" : "Enrol on WhatsApp") + arrow;
+    }
+  }
+  function renderList() {
+    var box = $("#offers"); if (!box) return;
+    var vis = offers.filter(function (o) { return o.show && !(o.close && !(o.ends > now())); });
+    if (vis.length < 2) { box.hidden = true; return; }        // one offer: the course section already shows it
+    box.hidden = false;
+    box.innerHTML = '<p class="label">Upcoming courses and webinars</p><div class="offer-grid">' + vis.map(function (o) {
+      var live = o.ends > now(), deal = live && o.mrp > o.price;
+      return '<a class="offer-card" href="pay.html?offer=' + encodeURIComponent(o.id) + '"><span class="label">' + esc(o.type) + '</span><h3>' + esc(o.title) + '</h3>' +
+        (o.details ? '<p class="muted">' + esc(o.details) + '</p>' : "") +
+        '<span class="op num">' + (deal ? "<s>" + inr(o.mrp) + "</s> " : "") + inr(live ? o.price : o.mrp || o.price) + '</span>' +
+        (live ? '<span class="ocd">Offer ends in <b class="num" data-ocd="' + esc(o.id) + '">--</b></span>' : '<span class="ocd">Regular fee</span>') +
+        '<span class="ulink">View and enrol' + arrow + '</span></a>';
+    }).join("") + "</div>";
+  }
+  function apply() {
+    choose();
+    var o = isPay ? pageOffer : featured; if (!o) return;
+    $$("[data-course]").forEach(function (el) { el.textContent = o.title; });
+    $$('a[href="pay.html"]').forEach(function (a) { a.href = "pay.html?offer=" + encodeURIComponent(featured.id); });
+    var ann = $(".announce .long"); if (ann && featured) ann.textContent = featured.type + " · " + featured.title;
+    var ends = $("[data-cd-ends]"); if (ends) ends.textContent = endsText(o) ? "Valid until " + endsText(o) : "";
+    $$("[data-cd-over]").forEach(function (el) { el.setAttribute("data-cd-over", o.close ? "Enrolment for this offer has closed." : "The offer has concluded. The regular fee applies."); });
+    renderList();
+    wasLive = {};
+    tick();
+    if (!timer) timer = setInterval(tick, 1000);
+  }
+  var timer = null;
+  function parts(left) {
+    var t = Math.max(0, Math.floor(left / 1000));
+    return { d: Math.floor(t / 86400), h: Math.floor(t % 86400 / 3600), m: Math.floor(t % 3600 / 60), s: t % 60 };
+  }
   function tick() {
-    var left = end - now();
-    if (!(left > 0)) {
-      if (!expired) {
-        expired = true;
-        document.body.classList.add("offer-over");
+    var o = isPay ? pageOffer : featured; if (!o) return;
+    var left = o.ends - now(), live = left > 0;
+    if (wasLive[o.id] !== live) {
+      wasLive[o.id] = live;
+      document.body.classList.toggle("offer-over", !live);
+      if (!live) {
         document.body.classList.remove("has-announce");
         $$("[data-cd-over]").forEach(function (el) { el.textContent = el.getAttribute("data-cd-over"); });
-        setPrice(false);
       }
-      if (timer) clearInterval(timer);
-      return;
+      setPrice(o, live);
     }
-    var t = Math.floor(left / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
-    var compact = (d ? d + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(s);
-    $$("[data-cd]").forEach(function (el) { el.textContent = compact; });
-    var parts = { d: pad(d), h: pad(h), m: pad(m), s: pad(s) };
-    $$("[data-cd-part]").forEach(function (el) { el.textContent = parts[el.getAttribute("data-cd-part")]; });
+    if (live) {
+      var q = parts(left), compact = (q.d ? q.d + "d " : "") + pad(q.h) + ":" + pad(q.m) + ":" + pad(q.s);
+      $$("[data-cd]").forEach(function (el) { el.textContent = compact; });
+      $$("[data-cd-part]").forEach(function (el) { el.textContent = pad(q[el.getAttribute("data-cd-part")]); });
+    }
+    $$("[data-ocd]").forEach(function (el) {
+      var x = offers.filter(function (y) { return y.id === el.getAttribute("data-ocd"); })[0]; if (!x) return;
+      var l = x.ends - now(); if (l <= 0) { renderList(); return; }
+      var r = parts(l); el.textContent = (r.d ? r.d + "d " : "") + pad(r.h) + ":" + pad(r.m) + ":" + pad(r.s);
+    });
   }
-
-  /* ---------- 4. Pay page pricing ---------- */
-  function inr(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
-  function setPrice(live) {
-    var pay = $("#payBtn");
-    if (!pay) return;
-    var p = live ? S.price : S.mrp;
-    $("#mrp").textContent = live ? inr(S.mrp) : "";
-    $("#price").textContent = inr(p);
-    $("#total").textContent = inr(p);
-    $("#save").textContent = live ? "Inaugural offer · you save " + inr(S.mrp - S.price) : "";
-    pay.innerHTML = "Proceed to pay " + inr(p) + ' <span class="arr" aria-hidden="true">→</span>';
-  }
-  setPrice(true);
-  if (!isNaN(end)) { tick(); timer = setInterval(tick, 1000); }
+  offers = defaults.map(normalise);
+  if (S.offersSheet) {
+    // the owner's sheet; if it can't be reached in time, the offers in config.js stand in
+    var done = false, use = function (list) { if (done) return; done = true; if (list && list.length) offers = list.map(normalise); apply(); };
+    setTimeout(function () { use(null); }, 3500);
+    fetch(S.offersSheet + (S.offersSheet.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (t) { var list = fromSheet(t); if (done && list.length) { offers = list.map(normalise); apply(); } else use(list); })
+      .catch(function () { use(null); });
+  } else apply();
 
   /* ---------- 5. Mobile drawer ---------- */
   var btn = $(".menu-btn"), drawer = $("#drawer"), scrim = $(".scrim");

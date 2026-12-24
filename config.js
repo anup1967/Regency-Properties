@@ -5,12 +5,24 @@
    ===================================================================== */
 window.SITE = {
 
-  /* ---- Course offer (Professional Realtors Hub) ---- */
-  course: "3 Days Orientation + 2 Bonus Chapters",
-  mrp: 4999,                              // regular price in ₹ (sample: replace)
-  price: 1999,                            // offer price in ₹ (sample: replace)
-  offerEnds: "2026-12-31T23:59:00+05:30", // fixed offer deadline in IST (sample: replace)
-  checkoutUrl: "https://tagmango.com",    // TagMango checkout link (replace)
+  /* ---- Courses and webinars ----
+     The owner sets these himself in a Google Sheet (see tools/OFFERS-SHEET.md). Paste the sheet's
+     "Publish to web" CSV link here; the site then reads timers, prices and payment links from it.
+     The offers below are only used until the sheet is connected, or if it can't be reached. */
+  offersSheet: "",
+  offers: [
+    {
+      id: "course",                                   // used in the page link: pay.html?offer=course
+      title: "3 Days Orientation + 2 Bonus Chapters",
+      type: "Course",                                 // Course or Webinar
+      mrp: 4999,                                      // regular price in ₹ (sample: replace)
+      price: 1999,                                    // offer price in ₹ (sample: replace)
+      ends: "31/12/2026 23:59",                       // offer ends, IST (sample: replace)
+      offerLink: "https://tagmango.com",              // TagMango payment link at the offer price (replace)
+      regularLink: "",                                // TagMango payment link at the regular price (replace)
+      afterEnd: "regular"                             // after the timer: "regular" price, or "close" enrolment
+    }
+  ],
 
   /* ---- WhatsApp ---- */
   whatsappChat: "919820908585",           // number used by every "consultation" button
