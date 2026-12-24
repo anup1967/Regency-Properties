@@ -6,10 +6,12 @@
    If WebGL is unavailable, app.js falls back to the flat SVG map.
    ===================================================================== */
 import * as THREE from "three";
+import { makeMotionBlur } from "./mblur.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = document.getElementById("mapbg");
+let blur = null;
 const gsap = window.gsap, ST = window.ScrollTrigger;
 
 window.map3dPending = true;      // tells app.js not to load the flat fallback map while this one is getting ready
@@ -863,7 +865,9 @@ async function start() {
     // fog follows altitude so far land fades into the page colour
     scene.fog.near = view.py * 2.2 + 900; scene.fog.far = view.py * 7 + 6000;   // light haze only far away
     seaMat.uniforms.uFogNear.value = scene.fog.near; seaMat.uniforms.uFogFar.value = scene.fog.far;
-    renderer.render(scene, camera);
+    // motion blur while the camera moves; sharp and free at rest
+    if (!blur) blur = makeMotionBlur(renderer);
+    blur.render(scene, camera, reduce ? 0 : blur.amount(camera, look, dt));
     if (firstFrame) { firstFrame = false; document.documentElement.classList.add("map3d-ready"); if (!small) setTimeout(sharpen, 600); }
     // labels
     const w = VW, h = VH;

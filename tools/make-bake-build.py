@@ -12,7 +12,7 @@ R('const t = clock.getElapsedTime();', 'const t = window.__F ? 14 : clock.getEla
 R('pickCam(); applyIntro();', 'if (window.__F) { Object.assign(cam, window.__F); intro.k = 0; } else { pickCam(); applyIntro(); }')
 R('const k = reduce ? 1 : 1 - Math.exp(-dt * 4.2);', 'const k = (reduce || window.__F) ? 1 : 1 - Math.exp(-dt * 4.2);')
 R('if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset', 'if (window.__F) { ox = 0; oy = VH * .16 * view.shift; }\n    if (Math.abs(ox) + Math.abs(oy) > .5) camera.setViewOffset')
-R('renderer.render(scene, camera);', '''renderer.render(scene, camera);
+R('blur.render(scene, camera, reduce ? 0 : blur.amount(camera, look, dt));', '''renderer.render(scene, camera);
     if (window.__F) {
       const L = [];
       for (const l of labels) {

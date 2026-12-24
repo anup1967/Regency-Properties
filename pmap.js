@@ -5,9 +5,12 @@
    Cheap to draw: simple lighting, no shadow maps, buildings and trees as two instanced meshes.
    If the phone can't keep up, it hands over to the pre-rendered flight (flight.js). */
 import * as THREE from "three";
+import { makeMotionBlur } from "./mblur.js";
 
 const root = document.documentElement;
 const box = document.getElementById("mapbg");
+let blur = null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function handOver() {
   // fall back to the pre-rendered flight, then to the picture design
@@ -453,7 +456,9 @@ async function start() {
     const mo = !heroOn && flight > .01 ? (1 - flight * .8).toFixed(3) : "";
     if (mapVeil && mo !== veilM) { mapVeil.style.opacity = mo; veilM = mo; }
 
-    renderer.render(scene, camera);
+    // motion blur while the camera moves; sharp and free at rest
+    if (!blur) blur = makeMotionBlur(renderer);
+    blur.render(scene, camera, reduce ? 0 : blur.amount(camera, look, dt));
 
     // place names
     for (const l of labels) {
