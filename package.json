@@ -3,7 +3,11 @@
   "private": true,
   "description": "Static site for GitHub Pages. Only the 3D map is bundled: run `npm install` once, then `npm run build` after editing map3d.js.",
   "scripts": {
-    "build": "esbuild map3d.js --bundle --minify --format=esm --target=es2020 --outfile=map3d.min.js --alias:three=./node_modules/three/build/three.module.js --alias:three/addons=./node_modules/three/examples/jsm"
+    "build": "esbuild map3d.js --bundle --minify --format=esm --target=es2020 --outfile=map3d.min.js --alias:three=./node_modules/three/build/three.module.js --alias:three/addons=./node_modules/three/examples/jsm",
+    "build:phone": "esbuild pmap.js --bundle --minify --format=esm --target=es2020 --outfile=pmap.min.js --alias:three=./node_modules/three/build/three.module.js"
   },
-  "devDependencies": { "esbuild": "^0.24.0", "three": "0.160.0" }
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "0.160.0"
+  }
 }
